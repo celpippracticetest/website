@@ -284,3 +284,16 @@ All on staging with an admin test account. Never edit production content as a te
 | REG-01 | Pass | |
 | ... | | |
 ```
+
+## Guest Writing / Speaking and the Android app (added 2026-11-30)
+
+| ID | Steps | Expected |
+|---|---|---|
+| REG-20 | Signed out: open a free Writing prompt, write 20+ words, Submit. | Score panel opens (score, criteria, feedback, better version). No login popup. |
+| REG-21 | Signed out: free Speaking prompt, let prep end, record, stop. | Header shows "Prep m:ss" then "Recording m:ss"; score panel opens. No login popup. |
+| REG-22 | After REG-20/21, press **Back** in the score panel, then the phone's back button. Do this in Chrome **and in the Android app**. | Returns to the prompt / previous page. Never "Something went wrong". |
+| REG-23 | Signed out: open a locked (non-free) Writing or Speaking prompt and try to submit. | Sign-in popup; no AI scoring. |
+| REG-24 | Signed out: score 6 free Writing/Speaking answers in one day. | The 6th opens "create a free account" (guest limit 5/day per IP). |
+| REG-25 | In the Android app: tap a word's pronounce icon and the Better Version play button. | Nothing crashes (the app's WebView has no text-to-speech, so it may stay silent). |
+
+Testing tip: the browser pane / desktop Chrome have no microphone; to test Speaking there, replace `navigator.mediaDevices.getUserMedia` with a generated tone (see QA run 2026-11-30). Test the Android app separately: it is a WebView and lacks some browser features (e.g. `speechSynthesis`).
