@@ -30,6 +30,16 @@ interface AudioPlayerV2Props {
   className?: string;
 }
 
+/**
+ * Text-to-speech, or null where the browser has none (e.g. the Android app's
+ * WebView). Calling window.speechSynthesis there throws and crashed the page.
+ */
+function getSpeech(): SpeechSynthesis | null {
+  if (typeof window === "undefined") return null;
+  const speech = (window as { speechSynthesis?: SpeechSynthesis }).speechSynthesis;
+  return speech && typeof SpeechSynthesisUtterance !== "undefined" ? speech : null;
+}
+
 export default function AudioPlayerV2({
   audioUrl,
   textToSpeak,
@@ -90,7 +100,7 @@ export default function AudioPlayerV2({
   useEffect(() => {
     return () => {
       if (isTTS) {
-        window.speechSynthesis.cancel();
+        getSpeech()?.cancel();
       }
     };
   }, [isTTS]);
@@ -98,14 +108,15 @@ export default function AudioPlayerV2({
   const togglePlay = () => {
     if (isTTS) {
       if (isPlaying) {
-        window.speechSynthesis.cancel();
+        getSpeech()?.cancel();
         setIsPlaying(false);
         setCurrentTime(0);
       } else {
-        if (!textToSpeak) return;
+        const speech = getSpeech();
+        if (!textToSpeak || !speech) return;
 
         // Cancel any ongoing speech
-        window.speechSynthesis.cancel();
+        speech.cancel();
         setCurrentTime(0);
 
         const utterance = new SpeechSynthesisUtterance(textToSpeak);
@@ -130,7 +141,7 @@ export default function AudioPlayerV2({
           }
         };
 
-        window.speechSynthesis.speak(utterance);
+        speech.speak(utterance);
         setIsPlaying(true);
       }
     } else {

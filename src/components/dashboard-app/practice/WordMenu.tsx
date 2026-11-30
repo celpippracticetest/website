@@ -80,6 +80,8 @@ export const WordMenu: React.FC<WordMenuProps> = ({
   // Function to handle pronunciation
   const handlePronunciation = (e: React.MouseEvent) => {
     e.stopPropagation();
+    // No text-to-speech in some WebViews (e.g. the Android app).
+    if (typeof window === "undefined" || !window.speechSynthesis) return;
     const utterance = new SpeechSynthesisUtterance(word);
     utterance.lang = "en-US";
     window.speechSynthesis.speak(utterance);
