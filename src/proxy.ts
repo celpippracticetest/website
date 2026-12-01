@@ -26,6 +26,7 @@ import {
 } from "@/lib/accountSharingMiddleware";
 import { refreshSupabaseSessionFromRequest } from "@/lib/supabase/middleware-session";
 import { NOINDEX_X_ROBOTS_TAG } from "@/lib/searchIndexing";
+import { cleanReferralParam } from "@/lib/referralLink";
 import { isGoneBlogPath } from "@/lib/blog/retiredBlogSlugs";
 
 const isAdminRoute = (req: NextRequest) => req.nextUrl.pathname.startsWith("/cms");
@@ -278,8 +279,8 @@ export default async function middleware(req: NextRequest) {
       });
     }
 
-    const refParam = req.nextUrl.searchParams.get("ref");
-    const inviterParam = req.nextUrl.searchParams.get("inviter");
+    const refParam = cleanReferralParam(req.nextUrl.searchParams.get("ref"));
+    const inviterParam = cleanReferralParam(req.nextUrl.searchParams.get("inviter"));
     if (refParam) {
       response.cookies.set("pendingReferralCode", refParam, {
         maxAge: 60 * 60,
@@ -303,8 +304,8 @@ export default async function middleware(req: NextRequest) {
     req.nextUrl.pathname.startsWith("/sign-in")
   ) {
     const url = req.nextUrl.clone();
-    const ref = url.searchParams.get("ref");
-    const inviter = url.searchParams.get("inviter");
+    const ref = cleanReferralParam(url.searchParams.get("ref"));
+    const inviter = cleanReferralParam(url.searchParams.get("inviter"));
 
     if (ref || inviter) {
       const response = nextWithPlanDiscount();

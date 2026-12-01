@@ -1,4 +1,5 @@
 import dynamic from "next/dynamic";
+import { cleanReferralParam } from "@/lib/referralLink";
 import Link from "next/link";
 import React from "react";
 import Image from "next/image";
@@ -29,7 +30,13 @@ const MockTest = dynamic(() => import("../segment/MockTest"), { ssr: false });
 
 const ReferralHeader = () => {
   const searchParams = useSearchParams();
-  const firstName = searchParams.get("inviter");
+  const firstName = cleanReferralParam(searchParams.get("inviter"));
+  // Only pass what the invite link actually had (no "ref=null" on a bare /referral).
+  const signUpParams = new URLSearchParams();
+  const refCode = cleanReferralParam(searchParams.get("ref"));
+  if (refCode) signUpParams.set("ref", refCode);
+  if (firstName) signUpParams.set("inviter", firstName);
+  const signUpHref = signUpParams.size ? `/sign-up?${signUpParams.toString()}` : "/sign-up";
   return (
     <div className="px-[16px] screen744:!px-[16px] screen1280:!px-[40px] ">
       <div className="pt-[24px]">
@@ -54,9 +61,7 @@ const ReferralHeader = () => {
         </div>
 
         <a
-          href={`/sign-up?ref=${searchParams.get(
-            "ref"
-          )}&inviter=${searchParams.get("inviter")}`}
+          href={signUpHref}
           className="cursor-pointer screen1280:!mt-[50px] screen744:!mt-[40px] mt-[32px]  flex text-[14px] screen744:!text-[18px] font-semibold items-center justify-center   w-[231px] h-[40px] screen744:!h-[56px] bg-primary1 rounded-[24px] text-white"
         >
           Create Account
@@ -354,9 +359,7 @@ const ReferralHeader = () => {
       </div>
 
       <a
-        href={`/sign-up?ref=${searchParams.get(
-          "ref"
-        )}&inviter=${searchParams.get("inviter")}`}
+        href={signUpHref}
         target="_blank"
         className="flex  mt-[64px] justify-center  mx-auto"
       >
