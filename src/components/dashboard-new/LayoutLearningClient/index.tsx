@@ -477,23 +477,13 @@ const LayoutClient = ({ children, showSurvey }: any) => {
                     </span>
                   </div>
                 </div>
-                <div
-                  onClick={() => {
-                    if (freeUser) {
-                      setShowUpgradeModal(true);
-                    } else {
-                      setShowLoginModal(true);
-                    }
-                  }}
-                  className="cursor-pointer max-w-[95px]  screen1280:!max-w-[95px] screen744:!w-full  flex items-center justify-center text-white border-[1px]  h-[24px] w-full rounded-[24px] "
+                {/* Only navigates: it used to also open the upgrade/login popup on the same tap. */}
+                <Link
+                  href="/earn100"
+                  className="cursor-pointer max-w-[95px]  screen1280:!max-w-[95px] screen744:!w-full  flex items-center justify-center text-white border-[1px]  h-[24px] w-full rounded-[24px]  text-[14px] font-normal"
                 >
-                  <Link
-                    href={"/earn100"}
-                    className=" text-[14px] font-normal ]"
-                  >
-                    see details
-                  </Link>
-                </div>
+                  see details
+                </Link>
               </div>
             </>
           ))}
