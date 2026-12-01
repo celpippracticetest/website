@@ -112,7 +112,8 @@ export const WordDetailsCard: React.FC<WordDetailsCardProps> = ({
   }, [enableKeyboard, hasPrevious, hasNext, onPrevious, onNext]);
 
   const handlePronunciation = () => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    // `in` is true even when the WebView leaves it undefined, so check the value.
+    if (typeof window === "undefined" || !window.speechSynthesis) return;
     const utterance = new SpeechSynthesisUtterance(word.word);
     utterance.lang = "en-US";
     utterance.onend = () => setSpeaking(false);

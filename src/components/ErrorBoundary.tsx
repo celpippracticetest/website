@@ -102,13 +102,19 @@ export class ErrorBoundary extends React.Component<
             >
               Reload Page
             </button>
-            {process.env.NODE_ENV === "development" && this.state.error && (
+            {process.env.NODE_ENV === "development" && this.state.error ? (
               <div className="mt-4 rounded bg-gray-100 p-4">
                 <p className="text-xs font-mono text-red-600">
                   {this.state.error.toString()}
                 </p>
               </div>
-            )}
+            ) : this.state.error ? (
+              // Short reference so a screenshot of this screen says what broke.
+              <p className="mt-4 text-center text-[11px] leading-4 break-words text-gray-400">
+                Error: {this.state.error.message.slice(0, 160)}
+                {typeof window !== "undefined" ? ` · ${window.location.pathname}` : ""}
+              </p>
+            ) : null}
           </div>
         </div>
       );

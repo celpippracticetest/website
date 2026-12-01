@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { buildReferralLink } from "@/lib/referralLink";
 import { auth, appUserAdmin } from "@/lib/auth/server-auth";
 import { headers } from "next/headers";
 import documentsClient from "@/lib/appDocumentsClient";
@@ -37,6 +38,16 @@ function isAuthDirectoryRateLimited(error: unknown): error is { status: number; 
   return maybe.status === 429;
 }
 
+/** The user's name for the invite link (was their internal user id). */
+async function inviterOf(userId: string) {
+  try {
+    const cc = await appUserAdmin();
+    return await cc.users.getUser(userId);
+  } catch {
+    return null;
+  }
+}
+
 export async function POST() {
   try {
     const { userId } = await auth();
@@ -53,7 +64,7 @@ export async function POST() {
 
     const existingCode = await referralRepo.findOneByUserId(userId);
     if (existingCode) {
-      const link = `${baseUrl}/referral/?ref=${existingCode.code}&inviter=${encodeURIComponent(userId)}`;
+      const link = buildReferralLink(baseUrl, existingCode.code, await inviterOf(userId));
 
       const cc = await appUserAdmin();
       await cc.users.updateUserMetadata(userId, {
@@ -94,7 +105,7 @@ export async function POST() {
     }
 
     // Create referral link
-    const link = `${baseUrl}/referral/?ref=${code}&inviter=${encodeURIComponent(userId)}`;
+    const link = buildReferralLink(baseUrl, code, await inviterOf(userId));
 
     // Update auth directory metadata
     const cc = await appUserAdmin();

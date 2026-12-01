@@ -19,8 +19,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useSelectedTask } from "@/store/useSelectedTask.store";
 import { useSelectedExam } from "@/store/useSelectedExam.store";
 import ExtraDiscountModal from "@/components/modal/ExtraDiscountModal";
-// Black Friday 2026 (TEMPORARY, revert Mon 2026-11-30)
-import { useBlackFridayOffer } from "@/hooks/useBlackFridayOffer";
 import { useExtraDiscountStore } from "@/store/useExtraDiscount.store";
 import { useAuthModalStore } from "@/store/useAuthModal.store";
 import { useCreateDiscountCoupon } from "@/hooks/useCreateDiscountCoupon";
@@ -208,8 +206,6 @@ const LayoutClient = ({
   const showExtraDiscount = useExtraDiscountStore(
     (state) => state.showExtraDiscount,
   );
-  // Black Friday 2026: hide the "Extra 10%" offer from users who see the 50% sale.
-  const { eligible: blackFriday } = useBlackFridayOffer();
   const visibleHorizontalCoupon = useExtraDiscountStore(
     (state) => state.visibleHorizontalCoupon,
   );
@@ -475,20 +471,13 @@ const LayoutClient = ({
                   </span>
                 </div>
               </div>
-              <div
-                onClick={() => {
-                  if (freeUser) {
-                    setShowUpgradeModal(true);
-                  } else {
-                    setShowLoginModal(true);
-                  }
-                }}
-                className="cursor-pointer max-w-[95px]  screen1280:!max-w-[95px] screen744:!w-full  flex items-center justify-center text-white border-[1px]  h-[24px] w-full rounded-[24px] "
+              {/* Only navigates: it used to also open the upgrade/login popup on the same tap. */}
+              <Link
+                href="/earn100"
+                className="cursor-pointer max-w-[95px]  screen1280:!max-w-[95px] screen744:!w-full  flex items-center justify-center text-white border-[1px]  h-[24px] w-full rounded-[24px]  text-[14px] font-normal"
               >
-                <Link href={"/earn100"} className=" text-[14px] font-normal ]">
-                  see details
-                </Link>
-              </div>
+                see details
+              </Link>
             </div>
           </>
         )}
@@ -650,7 +639,7 @@ const LayoutClient = ({
           {showUpgradeModal && (
             <UpgradeModal setShowModal={setShowUpgradeModal} />
           )}
-          {!surveyVisible && showExtraDiscount && !blackFriday && <ExtraDiscountModal />}
+          {!surveyVisible && showExtraDiscount && <ExtraDiscountModal />}
         </>
       ) : noUser ? (
         showLoginModal && <LoginModal />
@@ -784,7 +773,7 @@ const LayoutClient = ({
           </div>
         </div>
       </motion.div>
-      {user && visibleHorizontalCoupon && !blackFriday && (
+      {user && visibleHorizontalCoupon && (
         <div className="flex items-center flex-wrap justify-between screen744:!justify-center px-[8px] screen1280:!px-[16px] py-[14px] gap-[5px] screen1280:!gap-[32px] bg-[#37465C]  h-auto min-h-[64px] ">
           <div className="flex flex-col screen744:!flex-row gap-[2px] items-center justify-center text-white h-auto text-[12px]   screen744:!text-[20px] font-bold">
             Extra 10% Discount

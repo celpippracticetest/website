@@ -3,6 +3,7 @@ export const runtime = "nodejs";
 // This endpoint only supports GET. Referral code is generated once and never regenerated.
 
 import { NextResponse } from "next/server";
+import { buildReferralLink } from "@/lib/referralLink";
 import { auth, appUserAdmin } from "@/lib/auth/server-auth";
 import { headers } from "next/headers";
 import documentsClient from "@/lib/appDocumentsClient";
@@ -30,20 +31,6 @@ async function getDb() {
   const repo = new ReferralRepository(documentsClient);
   await repo.ensureIndexes();
   return repo;
-}
-
-function buildReferralLink(
-  baseUrl: string,
-  code: string,
-  user: { firstName?: string | null; lastName?: string | null; emailAddresses?: { emailAddress: string }[]; id: string }
-): string {
-  const inviterNameOrEmail =
-    (user.firstName && user.lastName
-      ? `${user.firstName} ${user.lastName}`
-      : user.firstName
-      ? user.firstName
-      : user.emailAddresses?.[0]?.emailAddress) || user.id;
-  return `${baseUrl}/referral/?ref=${code}&inviter=${encodeURIComponent(inviterNameOrEmail)}`;
 }
 
 export async function ensureUserReferral(userId: string, baseUrl: string) {
