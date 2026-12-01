@@ -136,7 +136,7 @@ function extractReferralCode(link: string): string {
 }
 
 export default function Referral() {
-  const { user } = useHybridWebUser();
+  const { user, isLoaded } = useHybridWebUser();
   const router = useRouter();
 
   // All useState hooks must be at the top level
@@ -210,10 +210,12 @@ export default function Referral() {
   }, []);
 
   useEffect(() => {
-    if (user === null) {
+    // `user` is null while the session is still loading; only send away
+    // visitors who are really signed out (it used to bounce signed-in users).
+    if (isLoaded && user === null) {
       router.push("/practice-overview");
     }
-  }, [user]);
+  }, [isLoaded, user, router]);
 
   if (!user) return null;
 

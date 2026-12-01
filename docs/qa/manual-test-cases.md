@@ -297,3 +297,15 @@ All on staging with an admin test account. Never edit production content as a te
 | REG-25 | In the Android app: tap a word's pronounce icon and the Better Version play button. | Nothing crashes (the app's WebView has no text-to-speech, so it may stay silent). |
 
 Testing tip: the browser pane / desktop Chrome have no microphone; to test Speaking there, replace `navigator.mediaDevices.getUserMedia` with a generated tone (see QA run 2026-11-30). Test the Android app separately: it is a WebView and lacks some browser features (e.g. `speechSynthesis`).
+
+## Referral (added 2026-12-01)
+
+| ID | Steps | Expected |
+|---|---|---|
+| REG-26 | Signed in: profile menu → Referral. Also sidebar → Referral, and the purple card's "see details". | `/earn100` opens and **stays** (no bounce back to Practice); no popup opens on the same tap. |
+| REG-27 | Signed out: open `/earn100`. | Redirects to the homepage. |
+| REG-28 | Signed out: open `/referral?ref=CODE&inviter=Sam`. | "Your friend Sam gave you 20% Off!"; both Create Account buttons go to `/sign-up?ref=CODE&inviter=Sam`. |
+| REG-29 | Open `/referral` with no query. | Create Account goes to `/sign-up` (never `ref=null`). |
+| REG-30 | Signed in: copy your referral link on `/earn100`. | Link is `/referral?ref=…&inviter=<your name>`; never your email or a user id. |
+
+Pattern to check in code review: a client redirect like `if (!user) router.push(...)` must also wait for `isLoaded`, because `user` is null while the session loads.
