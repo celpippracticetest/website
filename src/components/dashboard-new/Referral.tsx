@@ -422,15 +422,21 @@ export default function Referral() {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({} as any));
-        throw new Error(
-          (data && (data as any).error) || "Failed to send email"
-        );
+        // Show the API's { message } for request errors (4xx); keep server errors generic.
+        const apiMessage =
+          res.status < 500 && data ? (data as any).message || (data as any).error : null;
+        throw new Error(apiMessage || "Couldn't send the invite. Please try again later.");
       }
       showToast("Invite email sent successfully.", "success");
       setEmail("");
     } catch (err) {
       console.error(err);
-      showToast("Couldn't send from server. Please try again later.", "error");
+      showToast(
+        err instanceof Error && err.message
+          ? err.message
+          : "Couldn't send the invite. Please try again later.",
+        "error"
+      );
     } finally {
       setIsSending(false);
     }

@@ -1,8 +1,8 @@
 /*
   Professional send-invite endpoint
-  - Auth required (Clerk)
+  - Auth required; inviter must own a referral code
   - Validates input with Zod
-  - Builds invite link from referralCode if inviteLink not provided
+  - Builds the invite link server-side from the inviter's own code
   - Resend for transactional email
   - Optional Upstash Redis rate limiting (if envs provided)
 
@@ -19,6 +19,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { appUserAdmin, currentUser } from "@/lib/auth/server-auth";
 import { getResendClient, sendResendHtmlEmail } from "@/lib/email/resend-client";
+import { buildReferralLink } from "@/lib/referralLink";
+import documentsClient from "@/lib/appDocumentsClient";
+import { ReferralRepository } from "@/repositories/referral.repo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic"; // ensure server execution
@@ -26,13 +29,14 @@ export const dynamic = "force-dynamic"; // ensure server execution
 // ---------- Schemas ----------
 const BodySchema = z.object({
   email: z.string().email(),
-  name: z.string().min(1).max(80).optional(),
+  // Display name from the client (unused; the email uses the account name). Lenient so a
+  // long email-as-name can't fail validation.
+  name: z.string().max(320).optional(),
   personalMessage: z.string().max(500).optional(),
-  inviteLink: z.string().url().optional(),
-  referralCode: z
-    .string()
-    .regex(/^REF-[A-Z0-9]{6}$/)
-    .optional(),
+  // Accepted for compatibility but ignored: the link is always built server-side.
+  inviteLink: z.string().max(2048).optional(),
+  // Optional sanity check against the inviter's own code ("" when the page had no link yet).
+  referralCode: z.string().max(64).optional(),
 });
 
 // ---------- Helpers ----------
@@ -45,24 +49,22 @@ function jsonError(
   return NextResponse.json({ ok: false, code, message, details }, { status });
 }
 
-function buildInviteLink({
-  inviteLink,
-  referralCode,
-  inviterId,
-}: {
-  inviteLink?: string;
-  referralCode?: string;
-  inviterId: string;
-}) {
-  if (inviteLink) return inviteLink;
+function appBaseUrl(req: Request): string {
+  const env = process.env.APP_BASE_URL?.trim();
+  if (env) return env.replace(/\/$/, "");
+  return new URL(req.url).origin;
+}
 
-  const base =
-    process.env.APP_BASE_URL?.replace(/\/$/, "") ||
-    "https://celpippracticetest.com";
-  const params = new URLSearchParams();
-  params.set("inviter", inviterId);
-  if (referralCode) params.set("ref", referralCode);
-  return `${base}/signup?${params.toString()}`;
+/** The inviter's referral code from auth metadata, else from the referral codes table. */
+async function findOwnReferralCode(
+  userId: string,
+  metadataCode: unknown,
+): Promise<string | null> {
+  if (typeof metadataCode === "string" && metadataCode.trim()) {
+    return metadataCode.trim();
+  }
+  const existing = await new ReferralRepository(documentsClient).findOneByUserId(userId);
+  return existing?.code ? String(existing.code) : null;
 }
 
 function emailHtml({
@@ -115,33 +117,31 @@ export async function POST(req: Request) {
         issues: parsed.error.issues,
       });
     }
-    const { email, name, personalMessage, inviteLink, referralCode } =
-      parsed.data;
+    const { email, personalMessage, referralCode } = parsed.data;
 
-    // 4) Ensure inviter is eligible (e.g., after purchase)
-    //    We check Clerk publicMetadata or privateMetadata flags you may set elsewhere
+    // 4) Inviter must own a referral code (created when the referral page loads).
+    //    Not gated on `referralActive`: every purchase resets that flag to false
+    //    (it doubles as "invitee discount unused"), which blocked paying users.
     const authAdmin = await appUserAdmin();
     const inviter = await authAdmin.users.getUser(user.id);
-    const hasReferralAccess = Boolean(
-      // set this flag in your purchase webhook logic
-      (inviter.publicMetadata as any)?.referralActive ||
-        (inviter.privateMetadata as any)?.referralActive
+    const ownCode = await findOwnReferralCode(
+      user.id,
+      (inviter.publicMetadata as Record<string, unknown>)?.referralCode,
     );
-    if (!hasReferralAccess) {
+    if (!ownCode) {
       return jsonError(
         403,
-        "FORBIDDEN",
-        "Referral feature is not enabled for your account."
+        "NO_REFERRAL_CODE",
+        "Your referral link isn't ready yet. Reload the page and try again."
       );
     }
+    if (referralCode && referralCode !== ownCode) {
+      return jsonError(400, "BAD_REQUEST", "Referral code does not match your account.");
+    }
 
-    // 5) Build invite link
-    const link = buildInviteLink({
-      inviteLink,
-      referralCode:
-        referralCode ?? (inviter.publicMetadata as any)?.referralCode,
-      inviterId: user.id,
-    });
+    // 5) Build the invite link server-side from the inviter's own code; never email a
+    //    client-supplied URL (would let anyone send arbitrary links from our domain).
+    const link = buildReferralLink(appBaseUrl(req), ownCode, inviter);
 
     if (!getResendClient()) {
       return jsonError(500, "EMAIL_NOT_CONFIGURED", "RESEND_API_KEY is not configured.");
