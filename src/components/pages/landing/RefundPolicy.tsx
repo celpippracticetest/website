@@ -54,10 +54,10 @@ The Services are digital, non-tangible services delivered electronically and acc
       description: `Refunds are eligible only for the first subscription purchase and only if all of the following conditions are met:`,
       lists: [
         "The request relates to the user’s first successful payment",
-        "The refund request is submitted within 7 days of the charge date",
+        "The refund request is submitted within 2 days of the charge date",
         "The user has not completed more than one mock exam",
         "The user has not completed more than two practice activities in any single skill",
-        "Refund requests submitted outside the 7-day submission window are automatically rejected and not eligible for review.",
+        "Refund requests submitted outside the 2-day submission window are automatically rejected and not eligible for review.",
       ],
       sub: [
         {
@@ -67,14 +67,14 @@ The Services are digital, non-tangible services delivered electronically and acc
             "Subscription renewals or repeat payments",
             "Accounts that exceed the usage limits above",
             "Requests based solely on forgetting to cancel a subscription",
-            "Requests submitted outside the 7-day submission window",
+            "Requests submitted outside the 2-day submission window",
           ],
         },
       ],
     },
     {
       title: "Refund Request Process",
-      description: `All refund requests must be submitted exclusively through our refund request platform: https://refund.celpippractice.ca
+      description: `All refund requests must be submitted through our customer support email: support@celpippracticetest.com
 This platform is the only accepted method for submitting and tracking refund requests.
 Requests submitted through customer chat, email, or any other communication channel are not considered refund requests, do not initiate review, and will not be processed.
 After submission, you will receive a tracking code by email. This tracking code allows you to view the current status and message history related to your request.`,
@@ -110,7 +110,7 @@ Initiating a chargeback, payment dispute, or bank claim does not override this p
           Refund Policy
         </h1>
         <span className="mt-[16px] font-normal text-[16px] text-text3">
-          Last Updated: Nov 25, 2026
+          Last Updated: Dec 5, 2026
         </span>
         {data?.map((element, index) => (
           <div key={index} className="mt-[40px]">
