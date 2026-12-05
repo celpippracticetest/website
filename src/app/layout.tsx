@@ -1,4 +1,5 @@
 import PremiumPlanModalGate from "@/components/premium-plan/PremiumPlanModalGate";
+import ReferralOfferModal from "@/components/referral/ReferralOfferModal";
 import "./globals.css";
 import "../../sentry.client.config"; // Initialize Sentry on client
 import NextTopLoader from "nextjs-toploader";
@@ -270,6 +271,7 @@ export default async function RootLayout({
           </ErrorBoundary>
         </ReactQueryProvider>
         <PremiumPlanModalGate />
+        <ReferralOfferModal />
         <PerformanceMonitor />
         <CriticalCSS />
         <VercelAnalytics />

@@ -105,7 +105,7 @@ export async function POST(req: Request) {
         referrerEmail,
         inviteeEmail: userEmail,
       },
-      redeem_by: Math.floor(Date.now() / 1000) + 24 * 60 * 60, // 24 hours
+      redeem_by: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60, // 30 days
     });
 
     const promotionCode = await stripe.promotionCodes.create({
@@ -128,7 +128,7 @@ export async function POST(req: Request) {
         referralCouponId: coupon.id,
         referralPromotionId: promotionCode.id,
         referralDiscountExpiry: new Date(
-          Date.now() + 24 * 60 * 60 * 1000
+          Date.now() + 30 * 24 * 60 * 60 * 1000
         ).toISOString(),
         referralActive: true, // Mark referral as active
         referralDiscountActive: true, // Mark discount as active
@@ -156,7 +156,7 @@ export async function POST(req: Request) {
       data: {
         discountCode: visibleCode,
         discountPercent: 20,
-        expiryDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        expiryDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
       },
     });
   } catch (error: any) {

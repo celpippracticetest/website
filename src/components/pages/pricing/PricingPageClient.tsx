@@ -8,6 +8,7 @@ import { PricingBrandPlansSection } from "@/components/pages/pricing/brand/Prici
 import { PricingBrandFaqSection } from "@/components/pages/pricing/brand/PricingBrandFaqSection";
 import { applySitewideDiscount } from "@/lib/sitewidePlanDiscount";
 import type { SerializedPlan } from "@/types/pricing";
+import { useReferralOffer } from "@/hooks/useReferralOffer";
 
 function parsePrice(raw?: string): number {
   if (!raw) return 0;
@@ -26,8 +27,11 @@ export default function PricingPageClient({
   plans,
   pricingAbLayout,
   pricingAbParticipatesInExperiment,
-  planDiscountPercent = 0,
+  planDiscountPercent: abDiscountPercent = 0,
 }: PricingPageClientProps) {
+  // Referred users: show their 20% (checkout applies the larger discount).
+  const referralOffer = useReferralOffer();
+  const planDiscountPercent = Math.max(abDiscountPercent, referralOffer?.percent ?? 0);
   const pricingCheckoutFields = useMemo(() => {
     if (!pricingAbParticipatesInExperiment) return undefined;
     return { pricing_ab_layout: pricingAbLayout };

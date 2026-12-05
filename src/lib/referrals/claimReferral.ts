@@ -22,9 +22,11 @@ import { ReferralInvitationRepository } from "@/repositories/referral-invitation
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export const REFERRAL_CODE_PATTERN = /^REF-[A-Z0-9]{6}$/;
-/** Same terms as /api/referrals/apply-discount. */
-const DISCOUNT_PERCENT = 20;
-const DISCOUNT_VALID_MS = 24 * 60 * 60 * 1000;
+/** Same terms as /api/referrals/apply-discount: 20% off the first payment, 30 days. */
+export const REFERRAL_DISCOUNT_PERCENT = 20;
+const DISCOUNT_PERCENT = REFERRAL_DISCOUNT_PERCENT;
+/** Long enough to decide; the login popup keeps reminding the user meanwhile. */
+const DISCOUNT_VALID_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** Emailed invites waiting for the invitee to create an account. */
 const PENDING_INVITES = "referral_pending_invites";
@@ -184,4 +186,64 @@ export async function claimEmailInviteAtCheckout(input: {
     console.error("[referral-claim] checkout safety net failed", error);
     return null;
   }
+}
+
+export type ReferralOffer = {
+  percent: number;
+  /** The user's own promo code (applied automatically at checkout). */
+  code: string;
+  expiresAt: string;
+  inviterName: string | null;
+};
+
+/**
+ * The signed-in user's referral offer, for the login popup. If they don't have
+ * one yet but were referred — by an emailed invite to their address, or the
+ * invite link they opened (cookie code) — their personal code is created now.
+ * Null for users who have paid, already used it, or whose code has expired.
+ */
+export async function getOrCreateReferralOffer(input: {
+  userId: string;
+  email: string | null | undefined;
+  metadata: Record<string, unknown>;
+  linkCode?: string | null;
+}): Promise<ReferralOffer | null> {
+  let m = input.metadata;
+  if (m.hasEverPurchased === true || m.referralDiscountUsed === true) return null;
+
+  if (!m.referralPromotionId) {
+    const code =
+      (input.linkCode && REFERRAL_CODE_PATTERN.test(input.linkCode) ? input.linkCode : null) ||
+      (typeof m.referralCode === "string" && REFERRAL_CODE_PATTERN.test(m.referralCode)
+        ? m.referralCode
+        : null) ||
+      (await findEmailInvite(input.email));
+    if (!code) return null;
+    const result = await claimReferralForUser({ userId: input.userId, email: input.email, code });
+    if (!result.ok) return null;
+    const authAdmin = await appUserAdmin();
+    m = ((await authAdmin.users.getUser(input.userId)).publicMetadata || {}) as Record<string, unknown>;
+  }
+
+  const expiresAt = typeof m.referralDiscountExpiry === "string" ? m.referralDiscountExpiry : null;
+  if (!m.referralPromotionId || m.referralDiscountActive === false || m.referralActive === false) {
+    return null;
+  }
+  if (expiresAt && new Date(expiresAt).getTime() <= Date.now()) return null;
+
+  let inviterName: string | null = null;
+  if (typeof m.referredBy === "string") {
+    try {
+      const inviter = await (await appUserAdmin()).users.getUser(m.referredBy);
+      inviterName = inviter.firstName?.trim() || null;
+    } catch {
+      inviterName = null;
+    }
+  }
+  return {
+    percent: REFERRAL_DISCOUNT_PERCENT,
+    code: typeof m.referralDiscount === "string" ? m.referralDiscount : "",
+    expiresAt: expiresAt ?? "",
+    inviterName,
+  };
 }
