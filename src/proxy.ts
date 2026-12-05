@@ -65,6 +65,8 @@ const NOINDEX_PATHS = new Set([
   "/words",
   "/learning",
 ]);
+/** Invite code cookies: long enough to confirm an email the next day (cleared once applied). */
+const REFERRAL_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const REFERRAL_CREATE_COOLDOWN_COOKIE = "referralCodeCreateCooldown";
 const REFERRAL_CREATE_COOLDOWN_SECONDS = 60;
 
@@ -283,14 +285,14 @@ export default async function middleware(req: NextRequest) {
     const inviterParam = cleanReferralParam(req.nextUrl.searchParams.get("inviter"));
     if (refParam) {
       response.cookies.set("pendingReferralCode", refParam, {
-        maxAge: 60 * 60,
+        maxAge: REFERRAL_COOKIE_MAX_AGE_SECONDS,
         httpOnly: false,
         path: "/",
       });
     }
     if (inviterParam) {
       response.cookies.set("pendingInviterName", inviterParam, {
-        maxAge: 60 * 60,
+        maxAge: REFERRAL_COOKIE_MAX_AGE_SECONDS,
         httpOnly: false,
         path: "/",
       });
@@ -312,7 +314,7 @@ export default async function middleware(req: NextRequest) {
 
       if (ref) {
         response.cookies.set("pendingReferralCode", ref, {
-          maxAge: 60 * 60,
+          maxAge: REFERRAL_COOKIE_MAX_AGE_SECONDS,
           httpOnly: false,
           path: "/",
         });
@@ -320,7 +322,7 @@ export default async function middleware(req: NextRequest) {
 
       if (inviter) {
         response.cookies.set("pendingInviterName", inviter, {
-          maxAge: 60 * 60,
+          maxAge: REFERRAL_COOKIE_MAX_AGE_SECONDS,
           httpOnly: false,
           path: "/",
         });
@@ -554,8 +556,9 @@ export default async function middleware(req: NextRequest) {
                 body: JSON.stringify({
                   referralCode,
                   userId: webStableId,
-                  userEmail: (sessionClaims as any)
-                    ?.email_addresses?.[0]?.email_address,
+                  // sessionClaims only holds metadata (Clerk leftover), so its
+                  // email was always undefined and apply-discount rejected it.
+                  userEmail: supabaseWebUser?.email ?? "",
                 }),
               },
             );
