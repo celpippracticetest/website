@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { appPlatformFromUserMetadata } from "@/lib/appClientPlatform";
 import { sendSignupConversionEvents } from "@/lib/signupConversions";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { claimReferralForUser, findEmailInvite } from "@/lib/referrals/claimReferral";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -104,6 +105,29 @@ async function handleUserCreated(record: SupabaseAuthUserRecord): Promise<void> 
     method: inferSignupMethodFromRecord(record),
     appPlatform: await resolveSignupAppPlatform(record),
   });
+  await applyInviteOnSignup(record, userId, email);
+}
+
+/**
+ * Referral discount for sign-ups that never carried the website's invite cookie
+ * (e.g. the invite link opened the Android app). Uses a code the client put in
+ * the sign-up metadata (`referral_code`), else an emailed invite to this address.
+ */
+async function applyInviteOnSignup(
+  record: SupabaseAuthUserRecord,
+  userId: string,
+  email: string | null,
+): Promise<void> {
+  try {
+    const meta = (record.raw_user_meta_data ?? record.user_metadata ?? {}) as Record<string, unknown>;
+    const fromSignup = typeof meta.referral_code === "string" ? meta.referral_code : null;
+    const code = fromSignup || (await findEmailInvite(email));
+    if (!code) return;
+    const result = await claimReferralForUser({ userId, email, code });
+    console.log("[users/webhook] referral on signup", { userId, code, result });
+  } catch (error) {
+    console.error("[users/webhook] referral on signup failed", error);
+  }
 }
 
 /** Supabase Auth / DB webhook: GA4 MP `sign_up` + Meta CompleteRegistration. */

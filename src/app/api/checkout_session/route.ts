@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { claimEmailInviteAtCheckout } from "@/lib/referrals/claimReferral";
 import type Stripe from "stripe";
 
 import { stripe } from "@/lib/stripe";
@@ -127,7 +128,15 @@ async function signedCheckoutResponse(req: NextRequest): Promise<NextResponse> {
     }
 
     // Check if user has referral discount (prioritize referral over partner / campaign)
-    const userMetadata = user.publicMetadata as any;
+    let userMetadata = user.publicMetadata as any;
+    // Invited by email but signed up without the invite cookie (e.g. in the app):
+    // apply the invite now so the 20% referral discount below is found.
+    const claimedReferralMeta = await claimEmailInviteAtCheckout({
+      userId: user.id,
+      email: user.primaryEmailAddress?.emailAddress ?? (user as any).emailAddresses?.[0]?.emailAddress,
+      metadata: (userMetadata ?? {}) as Record<string, unknown>,
+    });
+    if (claimedReferralMeta) userMetadata = claimedReferralMeta;
     const appPlatform = checkoutAppPlatform(req, userMetadata, formData);
     let promotionCode: string | null = null;
     let referralDiscountApplied = false;

@@ -22,6 +22,7 @@ import { getResendClient, sendResendHtmlEmail } from "@/lib/email/resend-client"
 import { buildReferralLink } from "@/lib/referralLink";
 import documentsClient from "@/lib/appDocumentsClient";
 import { ReferralRepository } from "@/repositories/referral.repo";
+import { rememberEmailInvite } from "@/lib/referrals/claimReferral";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic"; // ensure server execution
@@ -159,6 +160,15 @@ export async function POST(req: Request) {
         personalMessage,
       }),
     });
+
+    // Remember the invite by email: if the friend signs up in the Android app
+    // (the link opens the app, so no invite cookie), the "user created" webhook
+    // still finds it and applies the discount.
+    try {
+      await rememberEmailInvite({ email, code: ownCode, inviterId: user.id });
+    } catch (error) {
+      console.error("[send-invite] could not remember the invite", error);
+    }
 
     return NextResponse.json({
       ok: true,
