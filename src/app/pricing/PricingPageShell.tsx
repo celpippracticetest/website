@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import PartnerBanner from "@/components/partners/PartnerBanner";
 import Image from "next/image";
 import PricingPageClient from "@/components/pages/pricing/PricingPageClient";
 import { PlanDiscountExposure } from "@/components/analytics/PlanDiscountExposure";
@@ -44,6 +45,10 @@ export default function PricingPageShell({
           </div>
         </div>
       </header>
+      {/* Partner Program v1: green banner (no "See Plans" on pricing) */}
+      <div className="px-4 screen744:px-8 [&:has(>*)]:pt-4">
+        <PartnerBanner />
+      </div>
       <PricingPageClient
         plans={plans}
         pricingAbLayout={pricingAbLayout}

@@ -20,6 +20,8 @@ export type PlanPriceDisplay = {
   saveLabel: string | null;
   /** e.g. "30% OFF" */
   saleLabel: string | null;
+  /** Partner offer: "then C$49.99 / month" (full price after the first payment). */
+  thenLabel: string | null;
 };
 
 /** List prices before the sitewide discount. Matches Pricing.dc.html. */
@@ -58,6 +60,8 @@ export function getPlanPriceDisplay(
     showPerWeek?: boolean;
     /** 0 = current list price. 30 = sitewide sale. */
     discountPercent?: number;
+    /** Partner offer: round the discount down (C$19.99 -> C$10.00, as the spec prices) and add thenLabel. */
+    partnerOffer?: boolean;
   },
 ): PlanPriceDisplay {
   const showPerWeek = options?.showPerWeek ?? true;
@@ -69,6 +73,9 @@ export function getPlanPriceDisplay(
 
   function saleCents(listCents: number): number {
     if (discountPercent <= 0) return listCents;
+    if (options?.partnerOffer) {
+      return listCents - Math.floor((listCents * discountPercent) / 100);
+    }
     return discountedUnitAmountCents(listCents, discountPercent);
   }
 
@@ -105,6 +112,10 @@ export function getPlanPriceDisplay(
       perWeekEquivalent,
       saveLabel,
       saleLabel: listAmount > 0 ? saleLabel : null,
+      thenLabel:
+        options?.partnerOffer && listAmount > 0
+          ? `then ${formatLocal(listAmount)} ${catalog.priceSuffix}`
+          : null,
     };
   }
 
@@ -131,6 +142,7 @@ export function getPlanPriceDisplay(
     perWeekEquivalent,
     saveLabel,
     saleLabel,
+    thenLabel: options?.partnerOffer ? `then ${formatCadFromCents(listCents)} ${catalog.priceSuffix}` : null,
   };
 }
 

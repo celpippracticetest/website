@@ -13,7 +13,7 @@ export default function MarketingLayoutBody({
   return (
     <div className="relative min-h-screen flex flex-col bg-background">
       <TopHeader />
-      <main className="relative z-[1] flex-grow pb-10">{children}</main>
+      <main className="relative z-[1] flex-grow pb-10 pt-[var(--cpt-banner-h,0px)]">{children}</main>
       <Footer />
     </div>
   );

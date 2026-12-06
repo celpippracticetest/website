@@ -21,6 +21,8 @@ type PricingBrandPlanCardProps = {
   perWeekEquivalent?: string;
   saveLabel?: string | null;
   saleLabel?: string | null;
+  /** Partner offer: "then C$49.99 / month", replaces the per-week line. */
+  thenLabel?: string | null;
   plan?: SerializedPlan | null;
   pricingCheckoutFields?: Record<string, string>;
   discountPercent?: number;
@@ -38,6 +40,7 @@ export function PricingBrandPlanCard({
   perWeekEquivalent = "",
   saveLabel,
   saleLabel,
+  thenLabel,
   plan,
   pricingCheckoutFields,
   discountPercent = 0,
@@ -132,7 +135,7 @@ export function PricingBrandPlanCard({
       </div>
 
       <div className="mt-0.5 min-h-4 text-xs text-[#98a2b3]">
-        {perWeekEquivalent}
+        {thenLabel ?? perWeekEquivalent}
       </div>
 
       <button

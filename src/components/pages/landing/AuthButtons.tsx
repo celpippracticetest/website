@@ -1,5 +1,6 @@
 "use client";
 import { Button } from "@/components/v2/Button";
+import PartnerMenuItem from "@/components/partners/PartnerMenuItem";
 import { useHybridWebUser } from "@/hooks/useHybridWebUser";
 
 import { signOutWebSession } from "@/lib/auth/client-sign-out";
@@ -66,6 +67,7 @@ const AuthButtons = () => {
           {isUserDropDownOpen && (
             <div className="absolute right-0 z-[100] mt-2 w-56 top-[48px] rounded-md bg-white ring-1 shadow-lg ring-black/5">
               <div className="py-1">
+                <PartnerMenuItem />
                 {roles?.includes("admin") && (
                   <a
                     href="/cms/dashboard"

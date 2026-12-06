@@ -98,7 +98,7 @@ export const PAGE_SEO_REGISTRY: Record<string, PageSeoItem> = {
     path: "/partners",
     title: "Become a Partner | CELPIP Practice Test",
     description:
-      "Help your clients succeed with CELPIP Practice Test and earn commission on first subscription purchases.",
+      "Invite-only CPT Partner Program: your followers get 50% off their first payment and you earn 50% of every payment they make, renewals included.",
     keywords: ["celpip partner program", "celpip affiliate", "immigration consultant celpip"],
   },
   "/referral": {

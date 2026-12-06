@@ -33,7 +33,7 @@ export function normalizePartnerCode(code: string | null | undefined): string | 
 
 export function formatCad(cents: number): string {
   const sign = cents < 0 ? "-" : "";
-  return `${sign}C$${(Math.abs(cents) / 100).toFixed(2)}`;
+  return `${sign}C$${(Math.abs(cents) / 100).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 /**

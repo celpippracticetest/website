@@ -1,5 +1,6 @@
 "use client";
 import { Dispatch, JSX, SetStateAction, useState } from "react";
+import PartnerMenuItem from "@/components/partners/PartnerMenuItem";
 import { Button } from "@/components/ui/button";
 import { Gem, Menu, X } from "lucide-react";
 import Link from "next/link";
@@ -223,6 +224,7 @@ const DesktopHeader = (props: {
           tabIndex={-1}
         >
           <div className="py-1" role="none">
+            <PartnerMenuItem />
             <a
               href="/profile"
               className="block px-4 py-2 text-[14px] text-gray-700"

@@ -29,6 +29,8 @@ type PricingBrandPlansSectionProps = {
   featuredPlan?: FeaturedPlanName;
   showPerWeek?: boolean;
   discountPercent?: number;
+  /** Partner Program v1: 50% first-payment prices with "then C$X / period". */
+  partnerOffer?: boolean;
 };
 
 function findSectionPlan(
@@ -44,6 +46,7 @@ export function PricingBrandPlansSection({
   featuredPlan = "Monthly",
   showPerWeek = true,
   discountPercent = 0,
+  partnerOffer = false,
 }: PricingBrandPlansSectionProps) {
   const grouped = useMemo(() => groupPlansByDuration(plans), [plans]);
 
@@ -54,16 +57,19 @@ export function PricingBrandPlansSection({
   const weeklyDisplay = getPlanPriceDisplay(weeklyPlan, "weekly", {
     showPerWeek,
     discountPercent,
+    partnerOffer,
   });
   const monthlyDisplay = getPlanPriceDisplay(monthlyPlan, "monthly", {
     weeklyPlan,
     showPerWeek,
     discountPercent,
+    partnerOffer,
   });
   const quarterlyDisplay = getPlanPriceDisplay(quarterlyPlan, "quarterly", {
     weeklyPlan,
     showPerWeek,
     discountPercent,
+    partnerOffer,
   });
 
   const cards = [
@@ -99,6 +105,7 @@ export function PricingBrandPlansSection({
               perWeekEquivalent={display.perWeekEquivalent}
               saveLabel={display.saveLabel}
               saleLabel={display.saleLabel}
+              thenLabel={display.thenLabel}
               plan={plan}
               pricingCheckoutFields={pricingCheckoutFields}
               discountPercent={discountPercent}

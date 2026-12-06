@@ -309,3 +309,23 @@ Testing tip: the browser pane / desktop Chrome have no microphone; to test Speak
 | REG-30 | Signed in: copy your referral link on `/earn100`. | Link is `/referral?ref=…&inviter=<your name>`; never your email or a user id. |
 
 Pattern to check in code review: a client redirect like `if (!user) router.push(...)` must also wait for `isLoaded`, because `user` is null while the session loads.
+
+## Partner Program v1 (added 2026-12-06)
+
+Setup: CMS → Partners → add a partner (test account email, name "Test P.", code TEST50). Use a second, never-paid test account as the follower.
+
+| ID | Steps | Expected |
+|---|---|---|
+| PP-01 | CMS → Partners → Add partner with an unused code. | Partner listed as Active; Stripe has promotion code TEST50 on coupon `partner-50-once` (first-time only). |
+| PP-02 | Add a partner with an existing code, or a REF-XXXXXX code, or an email with no account. | Clear error; nothing created. |
+| PP-03 | Signed out: open `/?ref=test50`. | Green banner "Test P.'s code TEST50 is saved…" under the header; homepage "Your offer" card (Monthly, 50% off). |
+| PP-04 | Close the banner, reload. Open a new browser session. | Hidden for this session; back in a new session. |
+| PP-05 | `/pricing` with the cookie. | Banner without "See Plans"; no "30% off" pill; cards 50% OFF: C$10.00 / C$25.00 / C$48.00, "then C$X / period". |
+| PP-06 | Sign up as the follower, choose a plan. | Stripe Checkout shows TEST50 applied (50% off); no other discount. |
+| PP-07 | Complete the payment (Stripe test mode / staging). | Partner dashboard: Signups 1, Paying customers 1, a "First (50% off)" row with share = 50% of (paid − fee − tax). Banner gone for the follower. |
+| PP-08 | Refund that payment in Stripe. | A reversal; row shows "Refunded", C$0.00; owed drops. |
+| PP-09 | Signed out, no cookie: type TEST50 in the Stripe promo field at checkout. | Accepted for a never-paid account; the user becomes the partner's follower. |
+| PP-10 | Partner account: avatar menu. | First item "Partner Dashboard" with the owed chip (hidden at C$0); `/partner` loads. Non-partners get 404 on `/partner`. |
+| PP-11 | CMS → Partners → Payouts due (after 2 days, ≥ C$25) → reference → Mark as Paid. | Payout recorded; dashboard "Paid so far" + payout history update; owed resets. |
+| PP-12 | Pause the partner. | Banner/prices stop for new visitors; Stripe promotion code inactive; existing followers still earn. |
+| PP-13 | `/partners` landing → Request an Invite form. | "Thanks, we'll be in touch if it's a fit."; admin email received. |

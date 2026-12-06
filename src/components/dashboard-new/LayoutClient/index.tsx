@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import PartnerBanner from "@/components/partners/PartnerBanner";
 import Link from "next/link";
 import Image from "next/image";
 import clsx from "clsx";
@@ -890,6 +891,8 @@ const LayoutClient = ({
             </div>
           )}
 
+          {/* Partner Program v1: green banner under the header */}
+          <PartnerBanner />
           {children}
           {copied && (
             <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-[#37465C] text-white px-4 py-2 rounded-[8px] text-[14px] shadow-lg z-[9999] transition-opacity duration-300">

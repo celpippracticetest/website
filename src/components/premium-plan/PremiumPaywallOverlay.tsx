@@ -13,9 +13,11 @@ import type { SerializedPlan } from "@/types/pricing";
 import { trackKpi } from "@/lib/analytics";
 import { usePlanDiscountPercent } from "@/hooks/usePlanDiscountAb";
 import { useReferralOffer } from "@/hooks/useReferralOffer";
+import { usePartnerOffer } from "@/hooks/usePartnerOffer";
+import { PARTNER_DISCOUNT_PERCENT } from "@/lib/partners/constants";
 import { PlanDiscountExposure } from "@/components/analytics/PlanDiscountExposure";
 
-function toSerializedPlans(plans: unknown[]): SerializedPlan[] {
+export function toSerializedPlans(plans: unknown[]): SerializedPlan[] {
   return plans.map((raw) => {
     const plan = raw as Record<string, unknown>;
     return {
@@ -66,7 +68,11 @@ export function PremiumPaywallOverlay({
   const abDiscountPercent = usePlanDiscountPercent();
   // Referred users: show their 20% (checkout applies the larger discount).
   const referralOffer = useReferralOffer();
-  const discountPercent = Math.max(abDiscountPercent, referralOffer?.percent ?? 0);
+  // Partner Program v1: the partner offer beats every other offer.
+  const partnerOffer = usePartnerOffer();
+  const discountPercent = partnerOffer
+    ? PARTNER_DISCOUNT_PERCENT
+    : Math.max(abDiscountPercent, referralOffer?.percent ?? 0);
   const serializedPlans = useMemo(() => toSerializedPlans(plans), [plans]);
 
   useEffect(() => {
@@ -116,7 +122,7 @@ export function PremiumPaywallOverlay({
                 <PlanDiscountExposure surface={triggerSource} />
                 <PricingBrandHeader
                   titleTag="h2"
-                  discountPercent={discountPercent}
+                  discountPercent={partnerOffer ? 0 : discountPercent}
                 />
 
                 {isLoading ? (
@@ -131,6 +137,7 @@ export function PremiumPaywallOverlay({
                     featuredPlan="Monthly"
                     showPerWeek
                     discountPercent={discountPercent}
+                    partnerOffer={Boolean(partnerOffer)}
                   />
                 )}
 

@@ -11,6 +11,7 @@ import { Gift, X } from "lucide-react";
 import useStore from "@/store";
 import { useHybridWebUser } from "@/hooks/useHybridWebUser";
 import { useReferralOffer } from "@/hooks/useReferralOffer";
+import { usePartnerOffer } from "@/hooks/usePartnerOffer";
 
 /** Per tab session: shown once per login (a sign-in in this tab shows it again). */
 const SEEN_KEY = "referral_offer_seen";
@@ -23,7 +24,10 @@ function formatDate(iso: string): string | null {
 
 export default function ReferralOfferModal() {
   const { user, isLoaded } = useHybridWebUser();
-  const offer = useReferralOffer();
+  const referralOffer = useReferralOffer();
+  // A partner offer (50%) replaces the 20% referral offer.
+  const partnerOffer = usePartnerOffer();
+  const offer = partnerOffer ? null : referralOffer;
   const openPremiumPlanModal = useStore((s) => s.openPremiumPlanModal);
   const [open, setOpen] = useState(false);
   const wasSignedOut = useRef(false);

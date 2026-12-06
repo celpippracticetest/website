@@ -9,6 +9,8 @@ import { PricingBrandFaqSection } from "@/components/pages/pricing/brand/Pricing
 import { applySitewideDiscount } from "@/lib/sitewidePlanDiscount";
 import type { SerializedPlan } from "@/types/pricing";
 import { useReferralOffer } from "@/hooks/useReferralOffer";
+import { usePartnerOffer } from "@/hooks/usePartnerOffer";
+import { PARTNER_DISCOUNT_PERCENT } from "@/lib/partners/constants";
 
 function parsePrice(raw?: string): number {
   if (!raw) return 0;
@@ -31,7 +33,10 @@ export default function PricingPageClient({
 }: PricingPageClientProps) {
   // Referred users: show their 20% (checkout applies the larger discount).
   const referralOffer = useReferralOffer();
-  const planDiscountPercent = Math.max(abDiscountPercent, referralOffer?.percent ?? 0);
+  const nonPartnerPercent = Math.max(abDiscountPercent, referralOffer?.percent ?? 0);
+  // Partner Program v1: the partner offer beats every other offer.
+  const partnerOffer = usePartnerOffer();
+  const planDiscountPercent = partnerOffer ? PARTNER_DISCOUNT_PERCENT : nonPartnerPercent;
   const pricingCheckoutFields = useMemo(() => {
     if (!pricingAbParticipatesInExperiment) return undefined;
     return { pricing_ab_layout: pricingAbLayout };
@@ -72,13 +77,14 @@ export default function PricingPageClient({
   return (
     <div className="flex min-h-[calc(100vh-64px)] flex-col items-center bg-[#eef2f8] px-6 pb-[72px] pt-14 box-border">
       <div className="flex w-full max-w-[1060px] flex-col items-center">
-        <PricingBrandHeader discountPercent={planDiscountPercent} />
+        <PricingBrandHeader discountPercent={partnerOffer ? 0 : planDiscountPercent} />
         <PricingBrandPlansSection
           plans={plans}
           pricingCheckoutFields={pricingCheckoutFields}
           featuredPlan="Monthly"
           showPerWeek
           discountPercent={planDiscountPercent}
+          partnerOffer={Boolean(partnerOffer)}
         />
         <div className="mt-16 w-full">
           <PricingBrandFaqSection />

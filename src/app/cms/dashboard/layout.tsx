@@ -206,6 +206,24 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                   {!collapsed && <span>Withdrawal Requests</span>}
                 </Link>
               </li>
+              <li className="mt-3">
+                <Link
+                  href="/cms/dashboard/partners"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center ${
+                    collapsed ? "justify-center" : "justify-start"
+                  } gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    pathname === "/cms/dashboard/partners"
+                      ? "bg-gray-100 text-gray-900"
+                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                  }`}
+                  aria-current={pathname === "/cms/dashboard/partners" ? "page" : undefined}
+                  title="Partners"
+                >
+                  <span aria-hidden>🤝</span>
+                  {!collapsed && <span>Partners</span>}
+                </Link>
+              </li>
 
               <li className="mt-3">
                 <Link

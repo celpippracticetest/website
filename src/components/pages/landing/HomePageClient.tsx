@@ -1,6 +1,7 @@
 "use client";
 
 import { ErrorBoundary } from "react-error-boundary";
+import PartnerArrivalOffer from "@/components/partners/PartnerArrivalOffer";
 import dynamic from "next/dynamic";
 import Practice from "./Practice";
 import SkillsSection from "./SkillsSection";
@@ -45,8 +46,10 @@ export default function HomePageClient({
     <ErrorBoundary FallbackComponent={ErrorFallback}>
       {/* Handoff focus ring for every link and button: 3px #759CFF, 2px offset */}
       <div className="bg-[#F4F7FF] [-webkit-tap-highlight-color:transparent] [&_section]:scroll-mt-[96px] [&_:is(a,button):focus-visible]:outline-3 [&_:is(a,button):focus-visible]:outline-solid [&_:is(a,button):focus-visible]:outline-[#759CFF] [&_:is(a,button):focus-visible]:outline-offset-2">
-        <main>
+        <main className="pt-[var(--cpt-banner-h,0px)]">
           <Hero />
+          {/* Partner Program v1: logged-out visitor with a partner link */}
+          <PartnerArrivalOffer />
           <SkillsSection />
           <UserResponseReview />
           <Comments />
