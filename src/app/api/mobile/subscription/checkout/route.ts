@@ -1,4 +1,6 @@
 import { appUserAdmin } from "@/lib/auth/server-auth";
+import { partnerOfferForUser } from "@/lib/partners/attribution";
+import { PARTNER_REF_COOKIE } from "@/lib/partners/constants";
 import { claimEmailInviteAtCheckout } from "@/lib/referrals/claimReferral";
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
@@ -384,10 +386,18 @@ export async function POST(request: NextRequest) {
       await resolvePromotionCode(request, userId, email, publicMetadata);
     const unitAmountCents =
       typeof price.unit_amount === "number" ? price.unit_amount : null;
-    const checkoutDiscount = await resolveCheckoutDiscount({
-      promotionCode,
-      unitAmountCents,
-    });
+    // Partner Program v1: referred + never paid -> only the partner code.
+    const partnerOffer = await partnerOfferForUser({
+      userId,
+      metadata: publicMetadata as Record<string, unknown>,
+      cookieCode: request.cookies.get(PARTNER_REF_COOKIE)?.value,
+    }).catch(() => null);
+    const checkoutDiscount = partnerOffer
+      ? ({ kind: "promotion", promotionCode: partnerOffer.partner.stripePromotionCodeId } as const)
+      : await resolveCheckoutDiscount({
+          promotionCode,
+          unitAmountCents,
+        });
     const sitewideDiscountApplied = checkoutDiscount.kind === "sitewide";
     const baseUrl = getBaseAppUrl(request);
     const acqCk = flatAcquisitionFromCookie(

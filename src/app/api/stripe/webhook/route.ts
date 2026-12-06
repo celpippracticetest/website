@@ -17,6 +17,7 @@ import { cleanUtmValue } from "@/lib/adsPlaceholder";
 import { findOrCreateWebUserByEmail } from "@/lib/guestCheckoutAuth";
 import { persistStripeCustomerIdForUser } from "@/lib/resolveStripeCustomerId";
 import { recordPartnerCommissionForSubscriber } from "@/lib/partner/recordPartnerCommissionForSubscriber";
+import { handlePartnerProgramEvent } from "@/lib/partners/webhook";
 import { isLikelySupabaseAuthUserId } from "@/lib/auth/supabase-mobile-user-bridge";
 import { upsertUserProfilePlanFields } from "@/lib/users/userProfilesPg";
 import { mirrorStripeSubscriptionRow } from "@/lib/stripe/mirrorStripeSubscription";
@@ -803,6 +804,9 @@ export async function POST(req: Request) {
     }
 
     const authAdmin = await appUserAdmin();
+
+    // Partner Program v1: attribution, commissions, reversals (never throws).
+    await handlePartnerProgramEvent(event);
 
     if (event.type === "checkout.session.async_payment_failed") {
       const session = event.data.object as Stripe.Checkout.Session;

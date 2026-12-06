@@ -27,6 +27,12 @@ import {
 import { refreshSupabaseSessionFromRequest } from "@/lib/supabase/middleware-session";
 import { NOINDEX_X_ROBOTS_TAG } from "@/lib/searchIndexing";
 import { cleanReferralParam } from "@/lib/referralLink";
+import {
+  isUserReferralCode,
+  normalizePartnerCode,
+  PARTNER_REF_COOKIE,
+  PARTNER_REF_COOKIE_MAX_AGE,
+} from "@/lib/partners/constants";
 import { isGoneBlogPath } from "@/lib/blog/retiredBlogSlugs";
 
 const isAdminRoute = (req: NextRequest) => req.nextUrl.pathname.startsWith("/cms");
@@ -151,6 +157,16 @@ export default async function middleware(req: NextRequest) {
       response.cookies.set(PLAN_DISCOUNT_AB_COOKIE, planDiscountVariant, {
         path: "/",
         maxAge: PLAN_DISCOUNT_AB_MAX_AGE_SECONDS,
+        sameSite: "lax",
+      });
+    }
+    // Partner Program v1: ?ref=CODE on any page saves the partner link for 30 days
+    // (a newer link replaces it). REF-XXXXXX codes are user referrals, handled below.
+    const partnerRef = normalizePartnerCode(req.nextUrl.searchParams.get("ref"));
+    if (partnerRef && req.method === "GET" && !req.nextUrl.pathname.startsWith("/api/")) {
+      response.cookies.set(PARTNER_REF_COOKIE, partnerRef, {
+        path: "/",
+        maxAge: PARTNER_REF_COOKIE_MAX_AGE,
         sameSite: "lax",
       });
     }
@@ -281,7 +297,8 @@ export default async function middleware(req: NextRequest) {
       });
     }
 
-    const refParam = cleanReferralParam(req.nextUrl.searchParams.get("ref"));
+    const refRaw = cleanReferralParam(req.nextUrl.searchParams.get("ref"));
+    const refParam = isUserReferralCode(refRaw) ? refRaw : null;
     const inviterParam = cleanReferralParam(req.nextUrl.searchParams.get("inviter"));
     if (refParam) {
       response.cookies.set("pendingReferralCode", refParam, {
@@ -306,7 +323,8 @@ export default async function middleware(req: NextRequest) {
     req.nextUrl.pathname.startsWith("/sign-in")
   ) {
     const url = req.nextUrl.clone();
-    const ref = cleanReferralParam(url.searchParams.get("ref"));
+    const refRaw = cleanReferralParam(url.searchParams.get("ref"));
+    const ref = isUserReferralCode(refRaw) ? refRaw : null;
     const inviter = cleanReferralParam(url.searchParams.get("inviter"));
 
     if (ref || inviter) {

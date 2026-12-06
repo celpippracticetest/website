@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { partnerOfferForUser } from "@/lib/partners/attribution";
+import { PARTNER_REF_COOKIE } from "@/lib/partners/constants";
 import { claimEmailInviteAtCheckout } from "@/lib/referrals/claimReferral";
 import type Stripe from "stripe";
 
@@ -788,13 +790,37 @@ async function signedCheckoutResponse(req: NextRequest): Promise<NextResponse> {
       ? planDiscountRaw
       : "a";
     const planDiscountMeta = { plan_discount_ab: planDiscountVariant };
-    const checkoutDiscount = await resolveCheckoutDiscount({
-      promotionCode,
-      unitAmountCents,
-      alternateCouponId: configuredFinalOfferCoupon,
-      alternateCouponSource: "onboarding_final_offer",
-      applySitewide: planDiscountVariant === "b",
-    });
+    // Partner Program v1: a referred user who has never paid gets ONLY the
+    // partner code (50% off the first payment); it beats every other offer.
+    const partnerOffer =
+      mode === "subscription" && !hasChallengePayload
+        ? await partnerOfferForUser({
+            userId: user.id,
+            metadata: userMetadata,
+            cookieCode: req.cookies.get(PARTNER_REF_COOKIE)?.value,
+          }).catch((error) => {
+            console.error("[partner-program] checkout offer failed", error);
+            return null;
+          })
+        : null;
+    if (partnerOffer) {
+      referralDiscountApplied = false;
+      partnerDiscountApplied = false;
+      campaignPromoKey = null;
+    }
+    const partnerMeta = partnerOffer ? { partner_id: partnerOffer.partner.id } : {};
+    const checkoutDiscount = partnerOffer
+      ? ({
+          kind: "promotion",
+          promotionCode: partnerOffer.partner.stripePromotionCodeId,
+        } as const)
+      : await resolveCheckoutDiscount({
+          promotionCode,
+          unitAmountCents,
+          alternateCouponId: configuredFinalOfferCoupon,
+          alternateCouponSource: "onboarding_final_offer",
+          applySitewide: planDiscountVariant === "b",
+        });
     const sitewideDiscountApplied = checkoutDiscount.kind === "sitewide";
     const gaClientId = `uid.${String(user.id).replace(/[^A-Za-z0-9._-]/g, "").slice(0, 64)}`;
 
@@ -890,6 +916,7 @@ async function signedCheckoutResponse(req: NextRequest): Promise<NextResponse> {
         ...pricingAbMeta,
         ...homeAbMeta,
         ...planDiscountMeta,
+        ...partnerMeta,
         ...(referralDiscountApplied && {
           referral_discount_applied:
             userMetadata?.referralDiscount || "referral",
@@ -930,6 +957,7 @@ async function signedCheckoutResponse(req: NextRequest): Promise<NextResponse> {
             ...pricingAbMeta,
             ...homeAbMeta,
             ...planDiscountMeta,
+        ...partnerMeta,
             ...(referralDiscountApplied && {
               referral_discount_applied:
                 userMetadata?.referralDiscount || "referral",
