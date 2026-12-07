@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { partnerOfferForUser } from "@/lib/partners/attribution";
 import { PARTNER_REF_COOKIE } from "@/lib/partners/constants";
-import { claimEmailInviteAtCheckout } from "@/lib/referrals/claimReferral";
 import type Stripe from "stripe";
 
 import { stripe } from "@/lib/stripe";
@@ -131,14 +130,6 @@ async function signedCheckoutResponse(req: NextRequest): Promise<NextResponse> {
 
     // Check if user has referral discount (prioritize referral over partner / campaign)
     let userMetadata = user.publicMetadata as any;
-    // Invited by email but signed up without the invite cookie (e.g. in the app):
-    // apply the invite now so the 20% referral discount below is found.
-    const claimedReferralMeta = await claimEmailInviteAtCheckout({
-      userId: user.id,
-      email: user.primaryEmailAddress?.emailAddress ?? (user as any).emailAddresses?.[0]?.emailAddress,
-      metadata: (userMetadata ?? {}) as Record<string, unknown>,
-    });
-    if (claimedReferralMeta) userMetadata = claimedReferralMeta;
     const appPlatform = checkoutAppPlatform(req, userMetadata, formData);
     let promotionCode: string | null = null;
     let referralDiscountApplied = false;
@@ -235,43 +226,9 @@ async function signedCheckoutResponse(req: NextRequest): Promise<NextResponse> {
     } else if (userMetadata?.referralDiscountActive === false) {
     } else if (userMetadata?.referralActive === false) {
     } else if (!userMetadata?.referralCode) {
-    } else if (userMetadata?.referralCode && !referralPromotionId) {
-      // User has referral code but no promotion ID - try to apply discount
-
-      try {
-        const applyDiscountResponse = await fetch(
-          `${origin}/api/referrals/apply-discount`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              referralCode: userMetadata.referralCode,
-              userId: user.id,
-              userEmail: email,
-            }),
-          }
-        );
-
-        if (applyDiscountResponse.ok) {
-          // Refresh user metadata to get the new promotion ID
-          const updatedUser = await authAdmin.users.getUser(user.id);
-          const updatedMetadata = updatedUser.publicMetadata as any;
-          const newReferralPromotionId = updatedMetadata?.referralPromotionId;
-
-          if (newReferralPromotionId) {
-            promotionCode = newReferralPromotionId;
-            referralDiscountApplied = true;
-          }
-        } else {
-          const errorData = await applyDiscountResponse.json();
-          console.error("❌ Failed to apply referral discount:", errorData);
-        }
-      } catch (error) {
-        console.error("❌ Error applying referral discount:", error);
-      }
     }
+    // User referral program retired (partners only): no new 20% coupons are
+    // created here; coupons already issued (referralPromotionId) still apply above.
 
     // Partner referee discount (Stripe promotion created at attribution)
     if (

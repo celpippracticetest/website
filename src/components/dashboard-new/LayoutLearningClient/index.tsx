@@ -20,9 +20,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useSelectedTask } from "@/store/useSelectedTask.store";
 import { useSelectedExam } from "@/store/useSelectedExam.store";
 import PlanCard from "@/components/pages/dashboard/PlanCard";
-import ExtraDiscountModal from "@/components/modal/ExtraDiscountModal";
 import { useExtraDiscountStore } from "@/store/useExtraDiscount.store";
-import { useCreateDiscountCoupon } from "@/hooks/useCreateDiscountCoupon";
 import SvgCopy from "@/components/icons/Copy";
 import React from "react";
 import { motion } from "framer-motion";
@@ -31,7 +29,6 @@ import UpgradeModal from "../../modal/UpgradeModal";
 import { useMenuCollapsedStore } from "@/store/menuCollapsed.store";
 import CountdownTimer from "@/components/dashboard-app/CounterDownTimer";
 import OnboardingSurvey from "@/components/onboardingSurvey";
-import SvgReferral from "@/components/icons/Referral";
 import SvgLearning from "@/components/icons/Learning";
 import SvgMockTestNavigation from "@/components/icons/MockTestNavigation";
 import SvgBottomNavigation from "@/components/icons/BottomNavigation";
@@ -397,14 +394,6 @@ const LayoutClient = ({ children, showSurvey }: any) => {
     );
   };
 
-  const { mutate: createCoupon } = useCreateDiscountCoupon();
-
-  useEffect(() => {
-    if (freeUser && isNewUser) {
-      createCoupon(user.id);
-    }
-  }, [user]);
-
   const showPlansForUsers = () => {
     return (
       <>
@@ -448,46 +437,6 @@ const LayoutClient = ({ children, showSurvey }: any) => {
           </>
         )}
 
-        {proUser ||
-          (hasEverPurchased && (
-            <>
-              <div
-                className={`relative p-[8px] flex flex-col z-[999] justify-none screen744:!justify-start screen1280:!justify-none items-start left-0 right-0 mx-auto  mt-[40px] rounded-[8px] max-w-[202px] screen744:!max-w-[132px] screen1280:!max-w-[202px] h-[114px] screen744:!h-[202px]  screen1280:!h-[114px] bg-[#B86DF9]`}
-              >
-                <Image
-                  alt="refer pro user"
-                  width={102}
-                  height={81}
-                  className={`absolute flex screen744:!hidden screen1280:!flex  top-[22px] screen744:!top-0 screen744:!left-0 -right-[10px] screen744:!right-0 mx-auto screen1280:!mr-0 screen1280:!ml-0 screen1280:!left-auto screen1280:!top-[22px] w-[102px]   screen1280:!-right-[10px] scale-[0.80]`}
-                  src="/images/refer.png"
-                />
-                <Image
-                  alt="refer pro user"
-                  width={62}
-                  height={62}
-                  className={`  hidden screen744:!flex  screen1280:!hidden  top-0 left-0 right-0 mx-auto screen1280:!mr-0 screen1280:!ml-0 screen1280:!left-auto screen1280:!top-[22px] w-[62px]   screen1280:!-right-[10px] `}
-                  src="/images/refer-mobile.png"
-                />
-                <div className="  text-left mt-0 screen744:!mt-[8px] screen1280:!mt-0 leading-[18px] mb-[10px]">
-                  <div className="text-left flex flex-col gap-[10px] leading-[100%]">
-                    <span className="text-left font-semibold text-white screen744:!text-[11px] text-[13px] h-[18px] screen1280:!text-[13px]">
-                      Refer a friend, Earn rewards{" "}
-                    </span>
-                    <span className="h-[36px] text-left mt-0 screen744:!mt-[8px] screen1280:!mt-0 font-normal text-white max-w-[111px] text-[11px]  screen744:!text-[10px]  screen1280:!text-[11px] leading-[18px]">
-                      Get 20% for each successful payment{" "}
-                    </span>
-                  </div>
-                </div>
-                {/* Only navigates: it used to also open the upgrade/login popup on the same tap. */}
-                <Link
-                  href="/earn100"
-                  className="cursor-pointer max-w-[95px]  screen1280:!max-w-[95px] screen744:!w-full  flex items-center justify-center text-white border-[1px]  h-[24px] w-full rounded-[24px]  text-[14px] font-normal"
-                >
-                  see details
-                </Link>
-              </div>
-            </>
-          ))}
       </>
     );
   };
@@ -655,7 +604,6 @@ const LayoutClient = ({ children, showSurvey }: any) => {
           {showUpgradeModal && (
             <UpgradeModal setShowModal={setShowUpgradeModal} />
           )}
-          {!surveyVisible && showExtraDiscount && <ExtraDiscountModal />}
         </>
       ) : noUser ? (
         showLoginModal && <LoginModal />
@@ -761,22 +709,6 @@ const LayoutClient = ({ children, showSurvey }: any) => {
             />
           )}
 
-          {user && hasEverPurchased && (
-            <NavItem
-              link="/earn100"
-              icon={<SvgReferral />}
-              label="Referral"
-              primary={"referral"}
-              active={active}
-              setIsMenuOpen={setIsMenuOpen}
-              collapsed={collapsed}
-              open={open}
-              setOpen={setOpen}
-              setActive={setActive}
-              submenuActive={submenuActive}
-              setSubmenuActive={setSubmenuActive}
-            />
-          )}
 
           <div
             className={clsx(
@@ -789,55 +721,6 @@ const LayoutClient = ({ children, showSurvey }: any) => {
           </div>
         </div>
       </motion.div>
-      {user && visibleHorizontalCoupon && (
-        <div className="flex  items-center flex-wrap justify-between screen744:!justify-center px-[8px] screen1280:!px-[16px] py-[14px] gap-[5px] screen1280:!gap-[32px] bg-[#37465C]  h-auto min-h-[64px] ">
-          <div className="flex flex-col screen744:!flex-row gap-[2px] items-center justify-center text-white h-auto text-[12px]   screen744:!text-[20px] font-bold">
-            Extra 10% Discount
-            <span className="text-[11px] screen744:!text-[16px] font-normal">
-              (New users)
-            </span>
-          </div>
-
-          <div className="rounded-[12px]  flex gap-[4px] screen744:!gap-[16px] px-[8px] screen744:!px-[24px] py-[12px] h-[36px] bg-[#F4845F]  justify-center items-center  ">
-            <span className="text-white text-[12px] screen744:!text-[18px] font-semibold">
-              {couponId}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => {
-                const code = couponId?.toString() ?? "";
-                navigator.clipboard.writeText(code).then(() => {
-                  setCopied(true);
-                  trackKpi.selectPromotion({
-                    promotionId: code || "welcome_extra_10",
-                    promotionName: "welcome_extra_discount_banner",
-                    creativeSlot: "horizontal_banner",
-                  });
-                  trackKpi.promoCodeApply({
-                    coupon: code,
-                    discountPct: 10,
-                    result: "applied",
-                  });
-                  setTimeout(() => setCopied(false), 2000);
-                });
-              }}
-              className="flex-1 cursor-pointer flex px-[20px] py-[8px] h-[28px] rounded-[8px] bg-white items-center justify-center gap-[8px]"
-            >
-              <SvgCopy />
-              <span className="text-[#37465C] text-[12px] font-semibold">
-                Copy
-              </span>
-            </button>
-          </div>
-          <div className="hidden screen744:!flex  min-h-[23px] items-center h-auto   gap-[8px] justify-center    ">
-            <span className="text-[14px]  text-white font-semibold ">
-              Expires in
-            </span>
-            <CountdownTimer userCreatedAt={user?.createdAt} />
-          </div>
-        </div>
-      )}
 
       <div className="relative flex w-full  mb-[88px] justify-center mx-auto z-[9] overflow-x-clip">
         <div

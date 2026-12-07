@@ -8,7 +8,6 @@ import { PricingBrandPlansSection } from "@/components/pages/pricing/brand/Prici
 import { PricingBrandFaqSection } from "@/components/pages/pricing/brand/PricingBrandFaqSection";
 import { applySitewideDiscount } from "@/lib/sitewidePlanDiscount";
 import type { SerializedPlan } from "@/types/pricing";
-import { useReferralOffer } from "@/hooks/useReferralOffer";
 import { usePartnerOffer } from "@/hooks/usePartnerOffer";
 import { PARTNER_DISCOUNT_PERCENT } from "@/lib/partners/constants";
 
@@ -32,8 +31,7 @@ export default function PricingPageClient({
   planDiscountPercent: abDiscountPercent = 0,
 }: PricingPageClientProps) {
   // Referred users: show their 20% (checkout applies the larger discount).
-  const referralOffer = useReferralOffer();
-  const nonPartnerPercent = Math.max(abDiscountPercent, referralOffer?.percent ?? 0);
+  const nonPartnerPercent = abDiscountPercent;
   // Partner Program v1: the partner offer beats every other offer.
   const partnerOffer = usePartnerOffer();
   const planDiscountPercent = partnerOffer ? PARTNER_DISCOUNT_PERCENT : nonPartnerPercent;

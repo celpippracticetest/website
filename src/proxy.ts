@@ -28,7 +28,6 @@ import { refreshSupabaseSessionFromRequest } from "@/lib/supabase/middleware-ses
 import { NOINDEX_X_ROBOTS_TAG } from "@/lib/searchIndexing";
 import { cleanReferralParam } from "@/lib/referralLink";
 import {
-  isUserReferralCode,
   normalizePartnerCode,
   PARTNER_REF_COOKIE,
   PARTNER_REF_COOKIE_MAX_AGE,
@@ -298,7 +297,9 @@ export default async function middleware(req: NextRequest) {
     }
 
     const refRaw = cleanReferralParam(req.nextUrl.searchParams.get("ref"));
-    const refParam = isUserReferralCode(refRaw) ? refRaw : null;
+    // User referral program retired (partners only): REF- codes are no longer saved.
+    void refRaw;
+    const refParam: string | null = null;
     const inviterParam = cleanReferralParam(req.nextUrl.searchParams.get("inviter"));
     if (refParam) {
       response.cookies.set("pendingReferralCode", refParam, {
@@ -324,7 +325,9 @@ export default async function middleware(req: NextRequest) {
   ) {
     const url = req.nextUrl.clone();
     const refRaw = cleanReferralParam(url.searchParams.get("ref"));
-    const ref = isUserReferralCode(refRaw) ? refRaw : null;
+    // User referral program retired (partners only): REF- codes are no longer saved.
+    void refRaw;
+    const ref: string | null = null;
     const inviter = cleanReferralParam(url.searchParams.get("inviter"));
 
     if (ref || inviter) {

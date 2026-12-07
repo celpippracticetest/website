@@ -1,7 +1,6 @@
 import { appUserAdmin } from "@/lib/auth/server-auth";
 import { partnerOfferForUser } from "@/lib/partners/attribution";
 import { PARTNER_REF_COOKIE } from "@/lib/partners/constants";
-import { claimEmailInviteAtCheckout } from "@/lib/referrals/claimReferral";
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 
@@ -362,13 +361,6 @@ export async function POST(request: NextRequest) {
     );
     const mode = price.recurring ? "subscription" : "payment";
     let publicMetadata = (user.publicMetadata ?? {}) as UserMetadata;
-    // Invite links open the app (no invite cookie): apply an emailed invite now.
-    const claimedReferralMeta = await claimEmailInviteAtCheckout({
-      userId,
-      email,
-      metadata: publicMetadata as Record<string, unknown>,
-    });
-    if (claimedReferralMeta) publicMetadata = claimedReferralMeta as UserMetadata;
     const appPlatform = mobileCheckoutAppPlatform(
       request,
       body && typeof body === "object" ? (body as Record<string, unknown>) : {},

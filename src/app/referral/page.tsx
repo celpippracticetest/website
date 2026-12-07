@@ -1,24 +1,10 @@
-export const metadata = {
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+import { redirect } from "next/navigation";
 
-import { Suspense } from "react";
-import dynamic from "next/dynamic";
-
-const ReferralPageClient = dynamic(
-  () => import("@/components/pages/referral/Referral"),
-  {
-    ssr: true,
-  }
-);
-
-export default function ReferralPage() {
-  return (
-    <Suspense fallback={null}>
-      <ReferralPageClient />
-    </Suspense>
-  );
+/**
+ * Old user-referral invite landing (/referral?ref=REF-XXXXXX). The user
+ * referral program is retired; partner links are /?ref=CODE. Old invite links
+ * land on the homepage.
+ */
+export default function RetiredReferralLanding() {
+  redirect("/");
 }

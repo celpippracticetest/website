@@ -1,19 +1,15 @@
-import Referral from "@/components/dashboard-new/Referral";
-import { getHybridCurrentUser } from "@/lib/auth/web-session-server";
 import { redirect } from "next/navigation";
+import { getHybridCurrentUser } from "@/lib/auth/web-session-server";
+import { findPartnerByUserId } from "@/lib/partners/store";
 
-export default async function UserRefferalPage() {
-  const hybridUser = await getHybridCurrentUser();
-  const userId = hybridUser?.userId;
-
-  if (!userId) {
-    redirect("/");
-  }
-
-  try {
-    return <Referral />;
-  } catch (error) {
-    console.error("Unexpected error in profile page:", error);
-    redirect("/");
-  }
+/**
+ * The old user referral page. Referrals are partners-only now (Partner Program
+ * v1): partners go to their dashboard, everyone else back to practice.
+ * Old referral data and withdrawal requests stay in the database / CMS.
+ */
+export default async function RetiredReferralPage() {
+  const session = await getHybridCurrentUser();
+  if (!session?.userId) redirect("/");
+  const partner = await findPartnerByUserId(session.userId).catch(() => null);
+  redirect(partner ? "/partner" : "/practice-overview");
 }

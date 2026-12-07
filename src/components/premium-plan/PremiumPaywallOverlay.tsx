@@ -12,7 +12,6 @@ import { PricingBrandFaqSection } from "@/components/pages/pricing/brand/Pricing
 import type { SerializedPlan } from "@/types/pricing";
 import { trackKpi } from "@/lib/analytics";
 import { usePlanDiscountPercent } from "@/hooks/usePlanDiscountAb";
-import { useReferralOffer } from "@/hooks/useReferralOffer";
 import { usePartnerOffer } from "@/hooks/usePartnerOffer";
 import { PARTNER_DISCOUNT_PERCENT } from "@/lib/partners/constants";
 import { PlanDiscountExposure } from "@/components/analytics/PlanDiscountExposure";
@@ -67,12 +66,11 @@ export function PremiumPaywallOverlay({
   const { plans, isLoading } = usePlans();
   const abDiscountPercent = usePlanDiscountPercent();
   // Referred users: show their 20% (checkout applies the larger discount).
-  const referralOffer = useReferralOffer();
   // Partner Program v1: the partner offer beats every other offer.
   const partnerOffer = usePartnerOffer();
   const discountPercent = partnerOffer
     ? PARTNER_DISCOUNT_PERCENT
-    : Math.max(abDiscountPercent, referralOffer?.percent ?? 0);
+    : abDiscountPercent;
   const serializedPlans = useMemo(() => toSerializedPlans(plans), [plans]);
 
   useEffect(() => {
