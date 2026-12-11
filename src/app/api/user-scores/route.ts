@@ -43,15 +43,39 @@ function getStoredOverall(answer: Record<string, any>): number | null {
   return null;
 }
 
-function calculateObjectiveOverall(
+const MAX_LEVEL = 12;
+
+/** Clamp a skill score to the CELPIP 0–12 scale. */
+function clampLevel(score: number): number {
+  return Math.min(MAX_LEVEL, Math.max(0, score));
+}
+
+/** Percent correct (0–100) → 0–12, same linear mapping as the mock exam results page. */
+function percentToLevel(percent: number): number {
+  return clampLevel((percent / 100) * MAX_LEVEL);
+}
+
+/**
+ * Listening/Reading score on the 0–12 scale. Recomputed from the submitted answers when
+ * possible (stored as percent correct); a stored overall is only a fallback, read as a
+ * percent when above 12. Mixing percent with 0–12 values produced scores like 22.2.
+ */
+function calculateObjectiveLevel(
   answer: Record<string, any>,
   questions: ObjectiveQuestion[]
 ): number | null {
-  const storedOverall = getStoredOverall(answer);
-  if (storedOverall !== null) {
-    return storedOverall;
-  }
+  const percent = calculateObjectivePercent(answer, questions);
+  if (percent !== null) return percentToLevel(percent);
 
+  const storedOverall = getStoredOverall(answer);
+  if (storedOverall === null) return null;
+  return storedOverall > MAX_LEVEL ? percentToLevel(storedOverall) : clampLevel(storedOverall);
+}
+
+function calculateObjectivePercent(
+  answer: Record<string, any>,
+  questions: ObjectiveQuestion[]
+): number | null {
   const submittedAnswers = answer.answers as ObjectiveAnswerRecord | undefined;
   if (!submittedAnswers || questions.length === 0) {
     return null;
@@ -219,7 +243,8 @@ export async function GET(request: NextRequest) {
     if (writingAnswers.length > 0) {
       const writingScores = writingAnswers
         .map((answer) => getStoredOverall(answer as Record<string, any>))
-        .filter((score): score is number => typeof score === "number");
+        .filter((score): score is number => typeof score === "number")
+        .map(clampLevel);
 
       if (writingScores.length > 0) {
         scores.writing =
@@ -234,7 +259,8 @@ export async function GET(request: NextRequest) {
     if (speakingAnswers.length > 0) {
       const speakingScores = speakingAnswers
         .map((answer) => getStoredOverall(answer as Record<string, any>))
-        .filter((score): score is number => typeof score === "number");
+        .filter((score): score is number => typeof score === "number")
+        .map(clampLevel);
 
       if (speakingScores.length > 0) {
         scores.speaking =
@@ -251,7 +277,7 @@ export async function GET(request: NextRequest) {
       const listeningScores = (
         await Promise.all(
           listeningAnswers.map(async (answer) =>
-            calculateObjectiveOverall(answer, await getObjectiveQuestions(answer))
+            calculateObjectiveLevel(answer, await getObjectiveQuestions(answer))
           )
         )
       )
@@ -270,7 +296,7 @@ export async function GET(request: NextRequest) {
       const readingScores = (
         await Promise.all(
           readingAnswers.map(async (answer) =>
-            calculateObjectiveOverall(answer, await getObjectiveQuestions(answer))
+            calculateObjectiveLevel(answer, await getObjectiveQuestions(answer))
           )
         )
       )
@@ -285,12 +311,12 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Identify weak areas (scores below 7)
+    // Identify weak areas (scores below 7 on the 0–12 scale; a score of 0 counts too)
     const weakAreas = [];
-    if (scores.listening && scores.listening < 7) weakAreas.push("Listening");
-    if (scores.reading && scores.reading < 7) weakAreas.push("Reading");
-    if (scores.writing && scores.writing < 7) weakAreas.push("Writing");
-    if (scores.speaking && scores.speaking < 7) weakAreas.push("Speaking");
+    if (scores.listening !== null && scores.listening < 7) weakAreas.push("Listening");
+    if (scores.reading !== null && scores.reading < 7) weakAreas.push("Reading");
+    if (scores.writing !== null && scores.writing < 7) weakAreas.push("Writing");
+    if (scores.speaking !== null && scores.speaking < 7) weakAreas.push("Speaking");
 
     // Calculate overall average
     const validScores = Object.values(scores).filter(
