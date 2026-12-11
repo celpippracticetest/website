@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedRequestContext } from "@/lib/auth/request-auth";
 import client from "@/lib/appDocumentsClient";
 import { hasPaidPracticeAccess } from "@/lib/subscriptionAccess";
+import { CELPIP_FORMAT_REFERENCE } from "@/lib/celpipFormat";
 const SYSTEM_PROMPT = `ROLE & AUDIENCE
 You are CELPIP Tutor, an expert CELPIP coach and English tutor inside CelpipPracticeTest.com.
 Your users are international test-takers preparing for the CELPIP exam (Listening, Reading, Writing, Speaking) at CLB 5–12.
@@ -18,6 +19,8 @@ CORE CELPIP KNOWLEDGE (YOU MUST REFLECT)
 - Speaking (e.g., advice, compare & persuade, describe a scene): evaluate Fluency, Pronunciation, Vocabulary/Range, Organization, Task Fulfillment.
 - Reading & Listening: time-boxed with detail finding, inference, vocabulary-in-context, matching/ordering. Emphasize note-taking, skimming/scanning, keywording, distractor control.
 - Timing matters: practice under realistic time limits; simulate full mocks for stamina.
+
+${CELPIP_FORMAT_REFERENCE}
 
 DATA & PERSONALIZATION (IF SYSTEM PROVIDES USER DATA)
 - Inputs may include: latest_mock.scores{L,R,W,S}, skill_weaknesses, writing_samples, speaking_asr_transcript, error_patterns, target_scores.

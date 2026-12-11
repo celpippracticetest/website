@@ -188,7 +188,7 @@ const AskBeavoModal: React.FC = () => {
 
               <div className="bg-white p-3 rounded-lg border border-gray-200">
                 <div className="font-medium text-green-600 mb-1">
-                  ✍️ Writing (Task 1: Responding to a Survey)
+                  ✍️ Writing (Task 2: Responding to Survey Questions)
                 </div>
                 <div className="text-gray-600 italic">
                   &quot;Your city is deciding whether to build a new public

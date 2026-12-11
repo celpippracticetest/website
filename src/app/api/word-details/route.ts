@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedRequestContext } from "@/lib/auth/request-auth";
 import documentsClient from "@/lib/appDocumentsClient";
 import { ObjectId } from "bson";
+import { CELPIP_FORMAT_REFERENCE, mentionsInvalidCelpipTask } from "@/lib/celpipFormat";
 
 const SYSTEM_PROMPT = `You are a professional dictionary assistant helping students prepare for the CELPIP English proficiency exam. 
 For a given English word, provide its phonetic transcription (IPA), and detailed definitions categorized by parts of speech. Include practical, everyday Canadian English examples for each definition. 
@@ -33,6 +34,9 @@ Return only a JSON object with the following structure:
     "Ensure your vocabulary matches the tone of the prompt, especially in formal vs. informal email tasks."
   ]
 }
+
+The CELPIP tip must follow this format exactly:
+${CELPIP_FORMAT_REFERENCE}
 
 Only return the JSON object, no other text.`;
 
@@ -82,7 +86,11 @@ function ensureRequiredFields(details: WordDetails): WordDetails {
 
   return {
     ...details,
-    celpip_tip: details.celpip_tip?.trim() ? details.celpip_tip : fallbackTip,
+    // Tips naming a task that doesn't exist ("Writing Task 6") are replaced.
+    celpip_tip:
+      details.celpip_tip?.trim() && !mentionsInvalidCelpipTask(details.celpip_tip)
+        ? details.celpip_tip
+        : fallbackTip,
     bonus_exam_strategies:
       details.bonus_exam_strategies.length > 0
         ? details.bonus_exam_strategies
@@ -93,6 +101,8 @@ function ensureRequiredFields(details: WordDetails): WordDetails {
 function isCacheComplete(details: WordDetails) {
   return Boolean(
     details.celpip_tip?.trim() &&
+    // Cached tips with an invalid task reference are regenerated.
+    !mentionsInvalidCelpipTask(details.celpip_tip) &&
     details.partsOfSpeech.length > 0 &&
     details.bonus_exam_strategies.length > 0,
   );
