@@ -577,9 +577,11 @@ const ReadingExamView = ({
                                           </Popover.Trigger>
                                           <Popover.Portal>
                                             <Popover.Content
-                                              className="PopoverContent rounded-md border bg-popover text-popover-foreground shadow-md outline-none  w-80 p-2"
+                                              className="PopoverContent rounded-md border bg-popover text-popover-foreground shadow-md outline-none  w-80 p-2 max-h-[var(--radix-popover-content-available-height)] overflow-y-auto"
                                               side="bottom"
-                                              avoidCollisions={false}
+                                              // Flip above / shift when there is no room below (was forced down, off screen).
+                                              avoidCollisions
+                                              collisionPadding={{ top: 16, bottom: 88 }}
                                               sideOffset={8}
                                             >
                                               <div className="flex flex-col">

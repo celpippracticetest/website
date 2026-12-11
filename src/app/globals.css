@@ -308,3 +308,9 @@ html:has(#plans) {
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
 }
+
+/* Hide the floating Ask Beavo pill while an answer list (Radix popover) is open, so it
+   never covers the choices. */
+body:has([data-radix-popper-content-wrapper]) .ask-beavo-button {
+  display: none;
+}
