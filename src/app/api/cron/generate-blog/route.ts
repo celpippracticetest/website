@@ -35,9 +35,10 @@ export async function GET(req: NextRequest) {
     const tokenParams = req.nextUrl.searchParams.get("token");
     const CRON_SECRET = process.env.CRON_SECRET;
 
+    // Fail closed: with CRON_SECRET unset, "Bearer undefined" used to pass.
     if (
-      (!CRON_SECRET || tokenParams !== CRON_SECRET) &&
-      authHeader !== `Bearer ${CRON_SECRET}`
+      !CRON_SECRET ||
+      (tokenParams !== CRON_SECRET && authHeader !== `Bearer ${CRON_SECRET}`)
     ) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
