@@ -25,7 +25,8 @@ export async function GET(
     const repo = new BlogRepository(documentsClient);
     const blog = await repo.findBlogById(id);
 
-    if (!blog) {
+    // Drafts are visible to admins only; others get the same 404 as a missing post.
+    if (!blog || (blog.status !== "published" && !(await ensureCmsAdmin()).ok)) {
       return NextResponse.json({ message: "Blog post not found." }, { status: 404 });
     }
 

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ensureCmsAdmin } from "@/lib/cms/ensure-admin";
 
 function slugify(value: string): string {
   return value
@@ -36,6 +37,10 @@ JSON schema:
 Now edit the blog based on the provided advice.`;
 
 export async function POST(req: NextRequest) {
+  // Admin-only: CMS editor tool (paid AI call).
+  const adminCheck = await ensureCmsAdmin();
+  if (!adminCheck.ok) return adminCheck.response;
+
   try {
     const body = await req.json();
     const advice = typeof body?.advice === "string" ? body.advice.trim() : "";

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { S3Client } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { randomUUID } from "crypto";
+import { ensureCmsAdmin } from "@/lib/cms/ensure-admin";
 
 export const runtime = "nodejs";
 
@@ -98,6 +99,10 @@ function getUploadErrorStatus(error: unknown): number {
 }
 
 export async function POST(req: NextRequest) {
+  // Admin-only: uploads files to our storage.
+  const adminCheck = await ensureCmsAdmin();
+  if (!adminCheck.ok) return adminCheck.response;
+
   try {
     const formData = await req.formData();
     const file = formData.get("file") as {

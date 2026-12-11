@@ -3,6 +3,7 @@ import { BlogWriteSchema, BlogStatusEnumSchema } from "@/models/blog.model";
 import { BlogRepository } from "@/repositories/blog.repo";
 import { revalidateBlogPages } from "@/lib/blog/revalidate";
 import { NextRequest, NextResponse } from "next/server";
+import { ensureCmsAdmin } from "@/lib/cms/ensure-admin";
 
 type LinkedInPublishResult = {
   attempted: boolean;
@@ -82,6 +83,10 @@ async function publishBlogToLinkedIn(input: {
 }
 
 export async function POST(req: NextRequest) {
+  // Auth before the body is read: 401 without a session, 403 for non-admins.
+  const adminCheck = await ensureCmsAdmin();
+  if (!adminCheck.ok) return adminCheck.response;
+
   try {
     const body = await req.json();
     const publishToLinkedIn = body?.publishToLinkedIn === true;
@@ -125,9 +130,14 @@ export async function GET(req: NextRequest) {
     const page = parseInt(req.nextUrl.searchParams.get("page") ?? "0", 10);
     const limit = parseInt(req.nextUrl.searchParams.get("limit") ?? "10", 10);
 
-    const statusParser = statusValue
-      ? BlogStatusEnumSchema.safeParse(statusValue)
-      : { success: true as const, data: undefined };
+    // Only admins may list drafts (or all statuses); everyone else gets published posts,
+    // whatever ?status= says.
+    const isAdmin = (await ensureCmsAdmin()).ok;
+    const statusParser = !isAdmin
+      ? { success: true as const, data: "published" as const }
+      : statusValue
+        ? BlogStatusEnumSchema.safeParse(statusValue)
+        : { success: true as const, data: undefined };
 
     if (!statusParser.success) {
       return NextResponse.json({ message: "Invalid status filter." }, { status: 400 });

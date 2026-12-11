@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ensureCmsAdmin } from "@/lib/cms/ensure-admin";
 
 const SYSTEM_PROMPT = `You are an expert, certified CELPIP instructor and SEO content writer for CELPIP Practice Test (celpippracticetest.com). Your audience consists of ESL (English as a Second Language) test-takers preparing for the CELPIP exam to achieve their Canadian PR or citizenship.
 Given a user prompt, you must output a single JSON object that fills the entire blog create form.
@@ -26,6 +27,10 @@ Headings (H2/H3): Use natural section titles for readers—do not cram the exam 
    E-E-A-T & Tone of Voice: Use a "Neutral" to "Somewhat casual" tone. Pretend you are speaking face-to-face with a student you are tutoring. Write with human empathy and expert authority. Avoid highly formal academic jargon, "Very formal" phrasing, or generic AI-sounding fluff.Content Structure: The first 1-2 paragraphs MUST be a "Position Zero" paragraph—a direct, concise answer to the main topic to capture AI Overviews and featured snippets.Actionable Value: Include at least one practical example, sample answer, or actionable tip within the HTML.Semantic Depth: Naturally include related semantic terms (e.g., IRCC, CLB levels, PR application, Paragon Testing).Multimedia Placeholders: Use HTML comments for media placeholders where appropriate (e.g., <!-- INSERT AUDIO: Sample speaking response --> or <!-- INSERT IMAGE: alt="CELPIP scoring rubric" -->).Internal Linking: You MAY add editorial <a> tags the reader can click (related articles or useful site pages). Use descriptive anchor text. Do NOT auto-wrap keywords, CLB levels, or short phrases like "practice test" on every mention.slug: lowercase, only a-z 0-9 and hyphens, e.g. "how-to-score-clb-9-in-speaking-2026"contentHtml: valid HTML fragment only, no \n inside strings (escape as needed in JSON).faq: 2-4 Q&A pairs that target natural, long-tail voice search queries.aiSnippet: one key question and a direct, concise answer for AI engines (Perplexity, Gemini, ChatGPT).`;
 
 export async function POST(req: NextRequest) {
+  // Admin-only: CMS editor tool (paid AI call).
+  const adminCheck = await ensureCmsAdmin();
+  if (!adminCheck.ok) return adminCheck.response;
+
   try {
     const body = await req.json();
     const prompt =

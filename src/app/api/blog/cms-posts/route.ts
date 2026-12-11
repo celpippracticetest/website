@@ -3,6 +3,7 @@ import { BlogWriteSchema } from "@/models/blog.model";
 import { BlogRepository } from "@/repositories/blog.repo";
 import { revalidateBlogPages } from "@/lib/blog/revalidate";
 import { NextRequest, NextResponse } from "next/server";
+import { ensureCmsAdmin } from "@/lib/cms/ensure-admin";
 
 type LinkedInPublishResult = {
   attempted: boolean;
@@ -82,6 +83,10 @@ async function publishBlogToLinkedIn(input: {
 }
 
 export async function POST(req: NextRequest) {
+  // Admin-only: creates blog posts (and can publish to LinkedIn).
+  const adminCheck = await ensureCmsAdmin();
+  if (!adminCheck.ok) return adminCheck.response;
+
   try {
     const body = await req.json();
     const publishToLinkedIn = body?.publishToLinkedIn === true;
