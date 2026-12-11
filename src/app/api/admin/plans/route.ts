@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/appDocumentsClient";
 import { ObjectId } from "bson";
 import { Plan } from "@/models/plans.model";
-import { auth } from "@/lib/auth/server-auth";
 import { stripe } from "@/lib/stripe";
 import { getPlanRecurringConfig, parseBillingIntervalCount } from "@/lib/planBilling";
+import { ensureCmsAdmin } from "@/lib/cms/ensure-admin";
 
 function parsePriceToCents(value: string | number | undefined) {
     const numericValue = Number.parseFloat(String(value ?? "").replace(/[^0-9.]/g, ""));
@@ -155,12 +155,9 @@ async function syncStripeAssetsForPlan(existingPlan: Plan, nextPlan: Plan) {
 
 export async function GET(req: NextRequest) {
     try {
-        const { userId } = await auth();
-        if (!userId) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
-
-        // TODO: Add admin check here if needed, for now assuming access to admin route implies admin
+        // Admin-only: plans drive public prices and live Stripe products/prices.
+        const adminCheck = await ensureCmsAdmin();
+        if (!adminCheck.ok) return adminCheck.response;
 
         const db = await getDb();
         const plans = await db
@@ -181,10 +178,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
     try {
-        const { userId } = await auth();
-        if (!userId) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
+        // Admin-only: plans drive public prices and live Stripe products/prices.
+        const adminCheck = await ensureCmsAdmin();
+        if (!adminCheck.ok) return adminCheck.response;
 
         const body = await req.json();
         const {
@@ -265,10 +261,9 @@ export async function POST(req: NextRequest) {
 
 export async function PUT(req: NextRequest) {
     try {
-        const { userId } = await auth();
-        if (!userId) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
+        // Admin-only: plans drive public prices and live Stripe products/prices.
+        const adminCheck = await ensureCmsAdmin();
+        if (!adminCheck.ok) return adminCheck.response;
 
         const body = await req.json();
         const { _id, ...updateData } = body;
@@ -330,10 +325,9 @@ export async function PUT(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
     try {
-        const { userId } = await auth();
-        if (!userId) {
-            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        }
+        // Admin-only: plans drive public prices and live Stripe products/prices.
+        const adminCheck = await ensureCmsAdmin();
+        if (!adminCheck.ok) return adminCheck.response;
 
         const { searchParams } = new URL(req.url);
         const id = searchParams.get("id");

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ensureCmsAdmin } from "@/lib/cms/ensure-admin";
 
 let access_token = "";
 let expires_at = 0;
@@ -36,6 +37,10 @@ async function refreshAccessToken(): Promise<string> {
 }
 
 export async function POST(req: NextRequest) {
+  // Admin-only: reads Google Docs with the server's stored Google credentials.
+  const adminCheck = await ensureCmsAdmin();
+  if (!adminCheck.ok) return adminCheck.response;
+
   try {
     const { docId } = await req.json();
 
