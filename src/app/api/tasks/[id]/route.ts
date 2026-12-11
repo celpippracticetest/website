@@ -16,6 +16,12 @@ export async function GET(
         return NextResponse.json({ message: "Task not found" }, { status: 404 });
     }
 
+    // Grading prompts are CMS-only.
+    if (!(await ensureCmsAdmin()).ok) {
+        const { antropicCommand: _prompt, ...publicTask } = task;
+        return NextResponse.json(publicTask, { status: 200 });
+    }
+
     return NextResponse.json(task, { status: 200 });
 }
 

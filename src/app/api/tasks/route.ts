@@ -40,5 +40,11 @@ export async function GET(req: NextRequest) {
     parseInt(page),
     parseInt(limit)
   );
-  return NextResponse.json({ ...tasks, filters: { type, isFree } }, { status: 200 });
+  // Grading prompts (antropicCommand) are for the CMS only; practice pages just need the
+  // task list, so strip them for everyone who is not an admin.
+  const isAdmin = (await ensureCmsAdmin()).ok;
+  const items = isAdmin
+    ? tasks.items
+    : tasks.items.map(({ antropicCommand: _prompt, ...task }) => task);
+  return NextResponse.json({ ...tasks, items, filters: { type, isFree } }, { status: 200 });
 }
