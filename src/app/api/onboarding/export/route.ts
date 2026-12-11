@@ -5,12 +5,17 @@ import { NextResponse } from "next/server";
 import { appUserAdmin } from "@/lib/auth/server-auth";
 import { getDb } from "@/lib/appDocumentsClient";
 import { getStripeSubscriptionDurationForAuthUser } from "@/lib/stripeSubscriptionSummary";
+import { ensureCmsAdmin } from "@/lib/cms/ensure-admin";
 
 export const runtime = "nodejs";
 export const maxDuration = 60; // 60 seconds timeout for export
 
 // GET: Export onboarding data as Excel
 export async function GET(request: Request) {
+  // Admin-only: survey answers + user names for the CMS. Checked before any query.
+  const adminCheck = await ensureCmsAdmin();
+  if (!adminCheck.ok) return adminCheck.response;
+
   try {
     const authAdmin = await appUserAdmin();
     const { searchParams } = new URL(request.url);

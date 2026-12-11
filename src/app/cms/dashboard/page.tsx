@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { headers } from "next/headers";
 
 import "chart.js/auto";
 import * as XLSX from "xlsx";
@@ -32,6 +33,19 @@ type OnboardingNewRecord = {
   "Answered At": string;
 };
 
+/**
+ * Server-side fetches to our own admin APIs need the admin's session cookie; those routes
+ * reject unauthenticated requests. /cms is admin-only (proxy.ts), so this only ever forwards
+ * an admin session to this app's own API.
+ */
+async function adminApiHeaders(): Promise<Record<string, string>> {
+  const cookie = (await headers()).get("cookie");
+  return {
+    "Content-Type": "application/json",
+    ...(cookie ? { cookie } : {}),
+  };
+}
+
 async function fetchOnboardingData(page: number = 1, limit: number = 100) {
   const baseUrl = process.env.APP_BASE_URL || "http://localhost:3000";
   // const baseUrl = "http://localhost:3000";
@@ -41,9 +55,7 @@ async function fetchOnboardingData(page: number = 1, limit: number = 100) {
     {
       cache: "no-cache",
       method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: await adminApiHeaders(),
     },
   );
 
@@ -61,9 +73,7 @@ async function fetchOnboardingStats() {
   const res = await fetch(`${baseUrl}/api/onboarding/export`, {
     cache: "no-cache",
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: await adminApiHeaders(),
   });
 
   const stats = res.headers.get("x-answer-stats");
@@ -78,9 +88,7 @@ async function fetchOnboardingNewData(page: number = 1, limit: number = 100) {
     {
       cache: "no-cache",
       method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: await adminApiHeaders(),
     },
   );
 
@@ -98,9 +106,7 @@ async function fetchOnboardingNewStats() {
   const res = await fetch(`${baseUrl}/api/onboarding-new/export`, {
     cache: "no-cache",
     method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: await adminApiHeaders(),
   });
 
   const stats = res.headers.get("x-answer-stats");

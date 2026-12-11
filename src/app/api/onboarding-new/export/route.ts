@@ -3,11 +3,16 @@ import documentsClient from "@/lib/appDocumentsClient";
 import { OnboardingNewRepository } from "@/repositories/onboardingNew.repo";
 import { NextResponse } from "next/server";
 import { appUserAdmin } from "@/lib/auth/server-auth";
+import { ensureCmsAdmin } from "@/lib/cms/ensure-admin";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function GET() {
+  // Admin-only: survey answers + user names for the CMS. Checked before any query.
+  const adminCheck = await ensureCmsAdmin();
+  if (!adminCheck.ok) return adminCheck.response;
+
   try {
     const onboardingNewRepo = new OnboardingNewRepository(documentsClient);
     const results = await onboardingNewRepo.getAllOnboardingNewResults();

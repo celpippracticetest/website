@@ -3,6 +3,7 @@ import documentsClient from "@/lib/appDocumentsClient";
 import { OnboardingNewRepository } from "@/repositories/onboardingNew.repo";
 import { NextResponse } from "next/server";
 import { appUserAdmin, currentUser } from "@/lib/auth/server-auth";
+import { ensureCmsAdmin } from "@/lib/cms/ensure-admin";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -39,6 +40,10 @@ export async function POST(req: Request) {
 }
 
 export async function GET(request: Request) {
+  // Admin-only: survey answers + user names for the CMS. Checked before any query.
+  const adminCheck = await ensureCmsAdmin();
+  if (!adminCheck.ok) return adminCheck.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get("page") || "1");

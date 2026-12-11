@@ -6,6 +6,7 @@ import { appUserAdmin, currentUser } from "@/lib/auth/server-auth";
 import { getDb } from "@/lib/appDocumentsClient";
 import { getStripeSubscriptionDurationForAuthUser } from "@/lib/stripeSubscriptionSummary";
 import { matchUsersCollectionByWebUserIds } from "@/lib/users/userDocumentIdentity";
+import { ensureCmsAdmin } from "@/lib/cms/ensure-admin";
 
 export const runtime = "nodejs";
 export const maxDuration = 60; // Stripe enrichment per row needs headroom
@@ -172,6 +173,10 @@ export async function POST(req: Request) {
 
 // GET: Get paginated onboarding data
 export async function GET(request: Request) {
+  // Admin-only: survey answers + user names for the CMS. Checked before any query.
+  const adminCheck = await ensureCmsAdmin();
+  if (!adminCheck.ok) return adminCheck.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get("page") || "1");
