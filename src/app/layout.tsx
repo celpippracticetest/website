@@ -359,7 +359,8 @@ export default async function RootLayout({
           <Script
             id="contentsquare"
             src="https://t.contentsquare.net/uxa/7b36cadc26112.js"
-            strategy="afterInteractive"
+            // lazyOnload: after the page is fully loaded, so it never delays LCP.
+            strategy="lazyOnload"
           />
         )}
 

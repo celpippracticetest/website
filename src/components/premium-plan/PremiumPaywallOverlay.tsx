@@ -9,48 +9,15 @@ import { PricingBrandPlansSection } from "@/components/pages/pricing/brand/Prici
 import { PricingBrandPartnersSection } from "@/components/pages/pricing/brand/PricingBrandPartnersSection";
 import { PricingBrandReviewsSection } from "@/components/pages/pricing/brand/PricingBrandReviewsSection";
 import { PricingBrandFaqSection } from "@/components/pages/pricing/brand/PricingBrandFaqSection";
-import type { SerializedPlan } from "@/types/pricing";
+import { toSerializedPlans } from "@/lib/serializePlans";
 import { trackKpi } from "@/lib/analytics";
 import { usePlanDiscountPercent } from "@/hooks/usePlanDiscountAb";
 import { usePartnerOffer } from "@/hooks/usePartnerOffer";
 import { PARTNER_DISCOUNT_PERCENT } from "@/lib/partners/constants";
 import { PlanDiscountExposure } from "@/components/analytics/PlanDiscountExposure";
 
-export function toSerializedPlans(plans: unknown[]): SerializedPlan[] {
-  return plans.map((raw) => {
-    const plan = raw as Record<string, unknown>;
-    return {
-      _id: typeof plan._id === "string" ? plan._id : undefined,
-      title: String(plan.title ?? ""),
-      type: String(plan.type ?? ""),
-      planTitle: String(plan.planTitle ?? plan.title ?? ""),
-      oldPrice: String(plan.oldPrice ?? ""),
-      price: String(plan.price ?? ""),
-      discount: String(plan.discount ?? ""),
-      buttonTitle: String(plan.buttonTitle ?? "Get Premium"),
-      features: Array.isArray(plan.features) ? plan.features.map(String) : [],
-      billingInterval:
-        plan.billingInterval as SerializedPlan["billingInterval"],
-      billingIntervalCount:
-        typeof plan.billingIntervalCount === "number"
-          ? plan.billingIntervalCount
-          : undefined,
-      stripeProductId:
-        typeof plan.stripeProductId === "string"
-          ? plan.stripeProductId
-          : undefined,
-      stripePriceId:
-        typeof plan.stripePriceId === "string" ? plan.stripePriceId : undefined,
-      currency: typeof plan.currency === "string" ? plan.currency : undefined,
-      iconType: plan.iconType as SerializedPlan["iconType"],
-      iconWrapperColor:
-        typeof plan.iconWrapperColor === "string"
-          ? plan.iconWrapperColor
-          : undefined,
-      order: typeof plan.order === "number" ? plan.order : undefined,
-    };
-  });
-}
+// Re-exported for existing imports; defined in @/lib/serializePlans.
+export { toSerializedPlans };
 
 type PremiumPaywallOverlayProps = {
   open: boolean;
