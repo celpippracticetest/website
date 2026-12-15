@@ -143,6 +143,8 @@ export default async function middleware(req: NextRequest) {
   const end = (response: NextResponse) => {
     if (
       NOINDEX_PATHS.has(req.nextUrl.pathname) ||
+      // Auth pages (sign-in, sign-up, password reset, email confirm) are never indexed.
+      /^\/(sign-in|sign-up|auth)(\/|$)/.test(req.nextUrl.pathname) ||
       req.nextUrl.pathname === "/wiki" ||
       req.nextUrl.pathname.startsWith("/wiki/") ||
       PRACTICE_HUB_DEEP_LINK.test(req.nextUrl.pathname)
