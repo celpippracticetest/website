@@ -92,6 +92,9 @@ const SpeakingExamView = ({
     practice.isFree ||
     hasPaidPracticeAccess(user?.publicMetadata?.plan);
 
+  const [examScoringError, setExamScoringError] = useState<string | null>(null);
+  const sendingRef = useRef(false);
+  const lastExamRecordingRef = useRef<FormData | null>(null);
   const [errorAccessingMicrophone, setErrorAccessingMicrophone] =
     useState(false);
   const openPremiumPlanModal = useStore(
@@ -137,6 +140,74 @@ const SpeakingExamView = ({
     }
   };
 
+  /** Send one recording; guarded against double sends. "Try again" resends it. */
+  const sendExamRecording = async (formData: FormData) => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setExamScoringError(null);
+    setProgressBar(1);
+    const progressInterval = setInterval(() => {
+      setProgressBar((prev) => (prev < 100 ? prev + 1 : prev));
+    }, 320);
+
+    try {
+      const scoringStartedAt = Date.now();
+      const response = await fetch("/api/exams/answers/speaking", {
+        method: "POST",
+        body: formData,
+      });
+      clearInterval(progressInterval);
+      if (!response.ok) {
+        const errorBody = (await response.json().catch(() => ({}))) as { code?: string };
+        console.error("Failed to upload audio", response.status, errorBody);
+        setProgressBar(0);
+        setExamScoringError(
+          errorBody.code === "ASR_PAYMENT_REQUIRED"
+            ? "Speaking scoring is temporarily unavailable. Please try again a little later."
+            : "We couldn't score your answer. Your recording is saved, so you can try again.",
+        );
+        return;
+      }
+      setProgressBar(100);
+
+      const result = await response.json();
+      const latencySec = Math.max(
+        0,
+        Math.round((Date.now() - scoringStartedAt) / 1000),
+      );
+      // Log mock exam part completed
+      const loggerAttemptId =
+        searchParams.get("attemptId") ||
+        `mock_${practice.taskId}_${Date.now()}`;
+      await ActivityLogger.mockCompleted(
+        loggerAttemptId,
+        practice.taskId.toString(),
+        undefined, // Score will be available later
+        undefined, // Breakdown will be available later
+        recordingTime,
+      );
+      if (result?.usage) {
+        await ActivityLogger.aiFeedbackGenerated(
+          "mock",
+          "Speaking",
+          result.usage.prompt_tokens || 0,
+          result.usage.completion_tokens || 0,
+          loggerAttemptId,
+          latencySec,
+        );
+      }
+
+      setIsSubmit(true);
+    } catch (error) {
+      clearInterval(progressInterval);
+      console.error("Error uploading audio:", error);
+      setProgressBar(0);
+      setExamScoringError("We couldn't reach the server. Check your connection and try again.");
+    } finally {
+      sendingRef.current = false;
+    }
+  };
+
   const stopRecording = async () => {
     if (!mediaRecorderRef.current) return;
 
@@ -179,57 +250,8 @@ const SpeakingExamView = ({
     formData.append("partId", partId.toString());
     formData.append("attemptId", attemptId || "");
 
-    const progressInterval = setInterval(() => {
-      setProgressBar((prev) => (prev < 100 ? prev + 1 : prev));
-    }, 320);
-
-    try {
-      const scoringStartedAt = Date.now();
-      const response = await fetch("/api/exams/answers/speaking", {
-        method: "POST",
-        body: formData,
-      });
-      clearInterval(progressInterval);
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Failed to upload audio", response, errorText);
-        setProgressBar(0);
-        return;
-      }
-      setProgressBar(100);
-
-      const result = await response.json();
-      const latencySec = Math.max(
-        0,
-        Math.round((Date.now() - scoringStartedAt) / 1000),
-      );
-      // Log mock exam part completed
-      const loggerAttemptId =
-        searchParams.get("attemptId") ||
-        `mock_${practice.taskId}_${Date.now()}`;
-      await ActivityLogger.mockCompleted(
-        loggerAttemptId,
-        practice.taskId.toString(),
-        undefined, // Score will be available later
-        undefined, // Breakdown will be available later
-        recordingTime,
-      );
-      if (result?.usage) {
-        await ActivityLogger.aiFeedbackGenerated(
-          "mock",
-          "Speaking",
-          result.usage.prompt_tokens || 0,
-          result.usage.completion_tokens || 0,
-          loggerAttemptId,
-          latencySec,
-        );
-      }
-
-      setIsSubmit(true);
-    } catch (error) {
-      clearInterval(progressInterval);
-      console.error("Error uploading audio:", error);
-    }
+    lastExamRecordingRef.current = formData;
+    await sendExamRecording(formData);
   };
 
   const cancelRecording = async () => {
@@ -685,6 +707,22 @@ const SpeakingExamView = ({
                         } w-full flex flex-col items-center`}
                       >
                         <div className="flex flex-col items-center w-full justify-center">
+                          {examScoringError ? (
+                            <div role="alert" className="mb-[16px] w-full max-w-[420px] rounded-[12px] border border-[#FF8FA7] bg-[#FFF5F7] p-[16px] text-center">
+                              <p className="m-0 text-[14px] font-semibold text-[#212E42]">{examScoringError}</p>
+                              <button
+                                type="button"
+                                disabled={progressBar > 0 && progressBar < 100}
+                                onClick={() => {
+                                  const last = lastExamRecordingRef.current;
+                                  if (last) void sendExamRecording(last);
+                                }}
+                                className="mt-[12px] h-[40px] cursor-pointer rounded-[24px] border-0 bg-[#4A7DFF] px-[24px] text-[14px] font-semibold text-white disabled:opacity-60"
+                              >
+                                Try again
+                              </button>
+                            </div>
+                          ) : null}
                           {errorAccessingMicrophone ? (
                             <div
                               role="alert"

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { captureException } from "@/lib/sentry-logger";
 import documentsClient from "@/lib/appDocumentsClient";
 import { createClient } from "@deepgram/sdk";
 import { uploadAudioBuffer } from "@/lib/s3-client";
@@ -506,9 +507,13 @@ Scale: 12=Perfect | 10-11=Excellent | 8-9=Good | 6-7=Adequate | 4-5=Weak | 1-3=P
       },
     });
   } catch (error) {
-    console.error("Error uploading file:", error);
+    const err = error instanceof Error ? error : new Error(String(error));
+    // Provider error codes (e.g. Deepgram ASR_PAYMENT_REQUIRED) are safe to expose.
+    const code = /\b[A-Z][A-Z0-9]*_[A-Z0-9_]{3,}\b/.exec(err.message)?.[0] ?? null;
+    console.error(`[exam-speaking] failed${code ? ` (${code})` : ""}:`, err);
+    captureException(err, { component: "exam_speaking_scoring", action: "failed", metadata: { code } });
     return NextResponse.json(
-      { error: "Failed to upload file" },
+      { error: "Failed to upload file", code, retryable: true },
       { status: 500 }
     );
   }
