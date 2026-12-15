@@ -1,4 +1,5 @@
 import { createAnswerUnlessGuest, guestScoringBlockedResponse } from "@/lib/guestAiScoring";
+import { captureException } from "@/lib/sentry-logger";
 import { NextRequest, NextResponse } from "next/server";
 import documentsClient from "@/lib/appDocumentsClient";
 import { createClient } from "@deepgram/sdk";
@@ -197,6 +198,8 @@ const uniqLower = (arr: string[]) => {
 
 // =============== Route: POST ===============
 export const POST = async function (req: Request) {
+  // Which stage failed, reported in the error response and logs (no secrets).
+  let step: "request" | "upload" | "transcribe" | "evaluate" = "request";
   try {
     const [authContext, formData] = await Promise.all([
       getAuthenticatedRequestContext(req),
@@ -221,6 +224,7 @@ export const POST = async function (req: Request) {
       );
     }
 
+    step = "upload";
     const buffer = Buffer.from(await audioFile.arrayBuffer());
 
     // Retry: S3
@@ -240,6 +244,7 @@ export const POST = async function (req: Request) {
     }
 
     // Retry: Deepgram
+    step = "transcribe";
     const transcribeResult = await withRetry(() => transcribeUrl(location), {
       retries: 3,
       shouldRetry: (e) => /ECONNRESET|ETIMEDOUT/i.test(e.message),
@@ -387,6 +392,7 @@ Scale: 12=Perfect | 10-11=Excellent | 8-9=Good | 6-7=Adequate | 4-5=Weak | 1-3=P
     }
 
     // Call OpenRouter API with tool calling
+    step = "evaluate";
     const openRouterResponse = await withRetry(
       () =>
         fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -636,9 +642,16 @@ Scale: 12=Perfect | 10-11=Excellent | 8-9=Good | 6-7=Adequate | 4-5=Weak | 1-3=P
     });
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
-    console.error("Error uploading/transcribing/evaluating:", err);
+    // Provider error codes (e.g. Deepgram ASR_PAYMENT_REQUIRED) are safe to expose.
+    const code = /\b[A-Z][A-Z0-9]*_[A-Z0-9_]{3,}\b/.exec(err.message)?.[0] ?? null;
+    console.error(`[speaking] failed at ${step}${code ? ` (${code})` : ""}:`, err);
+    captureException(err, {
+      component: "speaking_scoring",
+      action: `failed_${step}`,
+      metadata: { step, code },
+    });
     return NextResponse.json(
-      { error: "Failed to process request" },
+      { error: "Failed to process request", step, code, retryable: true },
       { status: 500 }
     );
   }

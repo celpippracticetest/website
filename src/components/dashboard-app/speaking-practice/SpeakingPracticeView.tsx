@@ -122,6 +122,10 @@ const SpeakingPracticeView = ({
   const [audioURL, setAudioURL] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunks = useRef<Blob[]>([]);
+  const startingRef = useRef(false);
+  const submittingRef = useRef(false);
+  const lastRecordingRef = useRef<{ formData: FormData; size: number } | null>(null);
+  const [scoringError, setScoringError] = useState<string | null>(null);
   const shouldShowPractice: any =
     practice.isFree || hasPaidPracticeAccess(user?.publicMetadata?.plan);
   const [answers, setAnswers] = useState<any[]>([]);
@@ -207,6 +211,8 @@ const SpeakingPracticeView = ({
     setText("");
     setProgressBar(0);
     setIsSubmit(false);
+    setScoringError(null);
+    lastRecordingRef.current = null;
     if (isRecording) {
       cancelRecording();
     }
@@ -268,6 +274,123 @@ const SpeakingPracticeView = ({
     }));
   };
 
+  /**
+   * Send one recording for scoring. Guarded so a recording is never sent twice
+   * at the same time; on failure the user sees an error with "Try again", which
+   * resends the same recording (lastRecordingRef).
+   */
+  const submitRecording = (formData: FormData, size: number) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setScoringError(null);
+    const progressInterval = setInterval(() => {
+      setProgressBar((prev) => (prev < 100 ? prev + 1 : prev));
+    }, 320); // Increment every 300ms to reach 100 in ~30s
+
+    const isFree =
+      !user?.publicMetadata?.plan || user.publicMetadata.plan === "free";
+    const scoringStartedAt = Date.now();
+    trackKpi.speakingTaskSubmit({
+      taskNumber: Number(practice.taskId) || 1,
+      durationSec: recordingTime,
+      retakes: retakesRef.current,
+      isFree,
+    });
+    retakesRef.current += 1;
+    trackKpi.aiScoringRequested({
+      module: "speaking",
+      taskNumber: Number(practice.taskId) || 1,
+      inputLength: size,
+    });
+
+    fetch("/api/answers/speaking", {
+      method: "POST",
+      body: formData,
+    })
+      .then(async (response) => {
+        clearInterval(progressInterval);
+        setProgressBar(100);
+        if (!response.ok) {
+          // Guest allowance used up (or a non-free prompt): offer a free account.
+          if (response.status === 401 || response.status === 429) {
+            void response
+              .json()
+              .catch(() => ({}))
+              .then((body: { requiresSignIn?: boolean; message?: string }) => {
+                if (body?.requiresSignIn) {
+                  openLoginModal(
+                    true,
+                    body.message ||
+                      "Create a free account to record your answer and get your AI score.",
+                  );
+                }
+              });
+          }
+          trackKpi.aiScoringFailed({
+            module: "speaking",
+            errorType: `http_${response.status}`,
+            retryCount: (scoringRetryRef.current += 1),
+          });
+          if (response.status !== 401 && response.status !== 429) {
+            const body = (await response.json().catch(() => ({}))) as { step?: string; code?: string };
+            setScoringError(
+              body.code === "ASR_PAYMENT_REQUIRED"
+                ? "Speaking scoring is temporarily unavailable. Please try again a little later."
+                : "We couldn't score your answer. Your recording is saved, so you can try again.",
+            );
+          }
+          throw new Error(`Failed to upload audio (${response.status})`);
+        }
+        return response.json();
+      })
+      .then(async (data) => {
+        completedRef.current = true;
+        const latencyMs = Date.now() - scoringStartedAt;
+        trackKpi.aiScoreReturned({
+          module: "speaking",
+          latencyMs,
+          estimatedClb: data.overall,
+        });
+        // Log practice completed
+        const attemptId = `practice_${practice.id}_${Date.now()}`;
+        await ActivityLogger.practiceCompleted(
+          attemptId,
+          practice.id,
+          "Speaking",
+          data.overall,
+          data,
+          recordingTime,
+        );
+
+        // Log AI feedback generation
+        if (data.usage) {
+          await ActivityLogger.aiFeedbackGenerated(
+            "practice",
+            "Speaking",
+            data.usage.prompt_tokens || 0,
+            data.usage.completion_tokens || 0,
+            attemptId,
+            Math.max(0, Math.round(latencyMs / 1000)),
+          );
+        }
+
+        if (user) setAnswers((prev) => upsertPracticeAnswer(prev, data));
+        await fetchUsersAnswer();
+        setIsSubmit(false);
+        onAnswerButtonClick(practice, data);
+      })
+      .catch((error) => {
+        console.error("Error uploading audio:", error);
+        // Network failures never reached the server: offer a retry too.
+        setScoringError((current) => current ?? "We couldn't reach the server. Check your connection and try again.");
+        setIsSubmit(false);
+      })
+      .finally(() => {
+        submittingRef.current = false;
+        setTimeout(() => setProgressBar(0), 1000);
+      });
+  };
+
   const startRecording = async () => {
     try {
       // Guests may record free prompts (the API gives them a daily allowance).
@@ -275,7 +398,15 @@ const SpeakingPracticeView = ({
         openPremiumPlanModal();
         return;
       }
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // One recorder at a time: a second start (double trigger) used to create a
+      // second recorder and a second upload of the same answer.
+      if (startingRef.current || mediaRecorderRef.current) return;
+      startingRef.current = true;
+      const stream = await navigator.mediaDevices
+        .getUserMedia({ audio: true })
+        .finally(() => {
+          startingRef.current = false;
+        });
       trackKpi.micPermissionResult({
         result: "granted",
         browser: navigator.userAgent,
@@ -300,101 +431,8 @@ const SpeakingPracticeView = ({
         const formData = new FormData();
         formData.append("audio", blob, "recording.m4a");
         formData.append("practiceId", selectedPracticeId ?? "");
-        const progressInterval = setInterval(() => {
-          setProgressBar((prev) => (prev < 100 ? prev + 1 : prev));
-        }, 320); // Increment every 300ms to reach 100 in ~30s
-
-        const isFree =
-          !user?.publicMetadata?.plan || user.publicMetadata.plan === "free";
-        const scoringStartedAt = Date.now();
-        trackKpi.speakingTaskSubmit({
-          taskNumber: Number(practice.taskId) || 1,
-          durationSec: recordingTime,
-          retakes: retakesRef.current,
-          isFree,
-        });
-        retakesRef.current += 1;
-        trackKpi.aiScoringRequested({
-          module: "speaking",
-          taskNumber: Number(practice.taskId) || 1,
-          inputLength: blob.size,
-        });
-
-        fetch("/api/answers/speaking", {
-          method: "POST",
-          body: formData,
-        })
-          .then((response) => {
-            clearInterval(progressInterval);
-            setProgressBar(100);
-            if (!response.ok) {
-              // Guest allowance used up (or a non-free prompt): offer a free account.
-              if (response.status === 401 || response.status === 429) {
-                void response
-                  .json()
-                  .catch(() => ({}))
-                  .then((body: { requiresSignIn?: boolean; message?: string }) => {
-                    if (body?.requiresSignIn) {
-                      openLoginModal(
-                        true,
-                        body.message ||
-                          "Create a free account to record your answer and get your AI score.",
-                      );
-                    }
-                  });
-              }
-              trackKpi.aiScoringFailed({
-                module: "speaking",
-                errorType: `http_${response.status}`,
-                retryCount: (scoringRetryRef.current += 1),
-              });
-              throw new Error("Failed to upload audio");
-            }
-            return response.json();
-          })
-          .then(async (data) => {
-            completedRef.current = true;
-            const latencyMs = Date.now() - scoringStartedAt;
-            trackKpi.aiScoreReturned({
-              module: "speaking",
-              latencyMs,
-              estimatedClb: data.overall,
-            });
-            // Log practice completed
-            const attemptId = `practice_${practice.id}_${Date.now()}`;
-            await ActivityLogger.practiceCompleted(
-              attemptId,
-              practice.id,
-              "Speaking",
-              data.overall,
-              data,
-              recordingTime,
-            );
-
-            // Log AI feedback generation
-            if (data.usage) {
-              await ActivityLogger.aiFeedbackGenerated(
-                "practice",
-                "Speaking",
-                data.usage.prompt_tokens || 0,
-                data.usage.completion_tokens || 0,
-                attemptId,
-                Math.max(0, Math.round(latencyMs / 1000)),
-              );
-            }
-
-            if (user) setAnswers((prev) => upsertPracticeAnswer(prev, data));
-            await fetchUsersAnswer();
-            setIsSubmit(false);
-            onAnswerButtonClick(practice, data);
-          })
-          .catch((error) => {
-            console.error("Error uploading audio:", error);
-            setIsSubmit(false);
-          })
-          .finally(() => {
-            setTimeout(() => setProgressBar(0), 1000);
-          });
+        lastRecordingRef.current = { formData, size: blob.size };
+        submitRecording(formData, blob.size);
         mediaRecorderRef.current?.stream
           .getTracks()
           .forEach((track) => track.stop());
@@ -428,6 +466,7 @@ const SpeakingPracticeView = ({
         .getTracks()
         .forEach((track) => track.stop());
     }
+    mediaRecorderRef.current = null;
     audioChunks.current = [];
     setAudioURL(null);
     setIsRecording(false);
@@ -687,6 +726,28 @@ const SpeakingPracticeView = ({
                       } w-full flex flex-col items-center`}
                     >
                       <div className="flex flex-col items-center w-full justify-center">
+                        {scoringError ? (
+                          <div
+                            role="alert"
+                            className="mb-[16px] w-full max-w-[420px] rounded-[12px] border border-[#FF8FA7] bg-[#FFF5F7] p-[16px] text-center"
+                          >
+                            <div className="flex items-center justify-center gap-2">
+                              <CircleAlert width={20} height={20} viewBox="0 0 24 24" className="text-[#EE4266]" />
+                              <p className="m-0 text-[14px] font-semibold text-[#212E42]">{scoringError}</p>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={progressBar > 0 && progressBar < 100}
+                              onClick={() => {
+                                const last = lastRecordingRef.current;
+                                if (last) submitRecording(last.formData, last.size);
+                              }}
+                              className="mt-[12px] h-[40px] cursor-pointer rounded-[24px] border-0 bg-[#4A7DFF] px-[24px] text-[14px] font-semibold text-white disabled:opacity-60"
+                            >
+                              Try again
+                            </button>
+                          </div>
+                        ) : null}
                         {errorAccessingMicrophone ? (
                           <div
                             role="alert"
