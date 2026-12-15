@@ -3,7 +3,12 @@ import type Stripe from "stripe";
 import { stripe } from "../../lib/stripe";
 import DashboardHome from "@/components/dashboard-app/dashboardHome";
 import documentsClient from "@/lib/appDocumentsClient";
-import Script from "next/script";
+import PurchaseConversion from "@/components/analytics/PurchaseConversion";
+import PendingPaymentWatcher from "@/components/analytics/PendingPaymentWatcher";
+import {
+  claimPurchaseConversion,
+  purchaseConversionFromSession,
+} from "@/lib/adsPurchaseConversion";
 import { getHybridCurrentUser } from "@/lib/auth/web-session-server";
 import { appUserAdmin } from "@/lib/auth/server-auth";
 import { CheckoutRepository } from "@/repositories/checkout.repo";
@@ -134,46 +139,26 @@ export default async function Success({ searchParams }: any) {
     }
   }
 
-  // Only fire the conversion pixel on the first completed render of a session so a
-  // refresh (or the webhook having recorded it already) does not double-count.
-  const showConversion = isPaidComplete && !alreadyRecorded;
+  // Purchase conversion: once per paid session, tracked in its own record (the
+  // webhook's checkout record used to suppress it, so most purchases never fired).
+  // Value = amount actually paid after discounts; currency from Stripe (INR, CAD...);
+  // transaction_id = Stripe invoice id (else the session id) so Ads dedupes.
+  const conversion = isPaidComplete ? purchaseConversionFromSession(session) : null;
+  const fireConversion = conversion ? await claimPurchaseConversion(session_id) : false;
 
   return (
     <div className="bg-[#F4F7FF] min-h-screen flex w-full lg:pt-[108px] pt-[70px]">
-      {showConversion ? (
-        <>
-          <Script
-            src="https://www.googletagmanager.com/gtag/js?id=AW-16871603801"
-            strategy="afterInteractive"
-          />
-          <Script id="gtag-init" strategy="afterInteractive">
-            {`
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'AW-16871603801');
-    `}
-          </Script>
-          <Script id="enhanced-conversions" strategy="afterInteractive">
-            {`
-      gtag('set', 'user_data', {
-        email: '${customerEmail?.trim().toLowerCase() ?? ""}'
-      });
-  `}
-          </Script>
-          <Script id="conversion" strategy="afterInteractive">
-            {`
-      gtag('event', 'conversion', {
-        send_to: 'AW-17024504219/OTSDCOvziL4aEJuj9bU_',
-        transaction_id: '${session?.invoice ?? ""}',
-        value: ${(amountTotal ?? 0) / 100},
-        currency: '${currency?.toUpperCase() ?? ""}',
-        
-      });
-  `}
-          </Script>
-        </>
+      {fireConversion && conversion ? (
+        <PurchaseConversion
+          transactionId={conversion.transactionId}
+          value={conversion.value}
+          currency={conversion.currency}
+          planName={conversion.planName}
+          email={customerEmail ?? null}
+        />
       ) : null}
+      {/* UPI and other delayed methods: reload once Stripe confirms the payment. */}
+      {paymentPending ? <PendingPaymentWatcher sessionId={session_id} /> : null}
 
       <DashboardHome
         session={sessionData}
