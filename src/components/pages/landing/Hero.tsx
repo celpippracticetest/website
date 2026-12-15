@@ -69,7 +69,7 @@ const Hero = () => {
           {/* Copy + CTAs */}
           <div className="flex flex-col screen1280:!w-[620px] screen1280:!shrink-0">
             <h1
-              className="m-0 mb-[14px] screen1280:!mb-[18px] text-[16px] leading-[24px] screen744:!text-[19px] screen744:!leading-[28px] screen1280:!text-[20px] screen1280:!leading-[30px] font-normal text-[#37465C] animate-in fade-in slide-in-from-bottom-2 duration-700 fill-mode-both motion-reduce:animate-none"
+              className="m-0 mb-[14px] screen1280:!mb-[18px] text-[16px] leading-[24px] screen744:!text-[19px] screen744:!leading-[28px] screen1280:!text-[20px] screen1280:!leading-[30px] font-normal text-[#37465C]"
             >
               <span className="font-extrabold text-[#2554D6]">
                 Free CELPIP Practice Tests
@@ -79,7 +79,7 @@ const Hero = () => {
 
             <p
               style={{ animationDelay: "80ms" }}
-              className="m-0 text-[36px] leading-[42px] tracking-[-0.4px] screen744:!text-[56px] screen744:!leading-[62px] screen744:!tracking-[-0.5px] screen1280:!text-[65px] screen1280:!leading-[70px] font-bold text-[#212E42] animate-in fade-in slide-in-from-bottom-3 duration-700 fill-mode-both motion-reduce:animate-none"
+              className="m-0 text-[36px] leading-[42px] tracking-[-0.4px] screen744:!text-[56px] screen744:!leading-[62px] screen744:!tracking-[-0.5px] screen1280:!text-[65px] screen1280:!leading-[70px] font-bold text-[#212E42]"
             >
               Reach Your Target
               <br />
@@ -93,7 +93,7 @@ const Hero = () => {
             <div
               id="home-hero"
               style={{ animationDelay: "160ms" }}
-              className="mt-[28px] screen744:!mt-[32px] screen1280:!mt-[40px] flex flex-col gap-[12px] screen744:!flex-row screen744:!items-center screen744:!gap-[16px] animate-in fade-in slide-in-from-bottom-3 duration-700 fill-mode-both motion-reduce:animate-none"
+              className="mt-[28px] screen744:!mt-[32px] screen1280:!mt-[40px] flex flex-col gap-[12px] screen744:!flex-row screen744:!items-center screen744:!gap-[16px]"
             >
               <Link
                 ref={playOnView}
@@ -146,7 +146,7 @@ const Hero = () => {
             {/* Trust row */}
             <div
               style={{ animationDelay: "240ms" }}
-              className="mt-[18px] screen744:!mt-[20px] screen1280:!mt-[22px] flex flex-col gap-[10px] screen744:!flex-row screen744:!items-center screen744:!gap-[22px] screen1280:!gap-[18px] text-[14px] font-medium text-[#212E42] animate-in fade-in duration-700 fill-mode-both motion-reduce:animate-none"
+              className="mt-[18px] screen744:!mt-[20px] screen1280:!mt-[22px] flex flex-col gap-[10px] screen744:!flex-row screen744:!items-center screen744:!gap-[22px] screen1280:!gap-[18px] text-[14px] font-medium text-[#212E42]"
             >
               <div className="flex items-center gap-[10px]">
                 <Image
@@ -179,7 +179,7 @@ const Hero = () => {
                   ref={playOnView}
                   data-play-delay={index * 140}
                   style={{ animationDelay: `${200 + index * 70}ms` }}
-                  className="group/feature flex items-center gap-[10px] screen1280:!gap-[14px] text-[15px] leading-[20px] screen744:!text-[18px] screen744:!leading-[24px] screen1280:!text-[19px] screen1280:!leading-[26px] text-[#212E42] animate-in fade-in slide-in-from-right-2 duration-700 fill-mode-both motion-reduce:animate-none"
+                  className="group/feature flex items-center gap-[10px] screen1280:!gap-[14px] text-[15px] leading-[20px] screen744:!text-[18px] screen744:!leading-[24px] screen1280:!text-[19px] screen1280:!leading-[26px] text-[#212E42]"
                 >
                   <span className="flex shrink-0 items-center justify-center w-[32px] h-[32px] rounded-[10px] screen744:!w-[40px] screen744:!h-[40px] screen1280:!w-[42px] screen1280:!h-[42px] screen1280:!rounded-[12px] bg-white/85 screen1280:!bg-white/80 border border-[#E3EBFF] text-[#2554D6] transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/feature:-translate-y-[2px] group-data-[play]/feature:-translate-y-[2px] group-hover/feature:bg-white group-data-[play]/feature:bg-white">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="w-[16px] h-[16px] screen744:!w-[19px] screen744:!h-[19px] screen1280:!w-[20px] screen1280:!h-[20px]">
@@ -193,7 +193,7 @@ const Hero = () => {
 
             <div
               style={{ animationDelay: "200ms" }}
-              className="shrink-0 w-[132px] h-[160px] screen744:!w-[220px] screen744:!h-[266px] screen744:!mr-[20px] screen1280:!mr-0 screen1280:!w-[300px] screen1280:!h-[363px] animate-in fade-in zoom-in-95 duration-700 fill-mode-both motion-reduce:animate-none"
+              className="shrink-0 w-[132px] h-[160px] screen744:!w-[220px] screen744:!h-[266px] screen744:!mr-[20px] screen1280:!mr-0 screen1280:!w-[300px] screen1280:!h-[363px]"
             >
               {/* Gentle idle float on its own layer, so it never fights the entrance or hover tilt. */}
               <div className="w-full h-full animate-soft-float [animation-delay:900ms] motion-reduce:animate-none">

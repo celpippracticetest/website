@@ -1,8 +1,18 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useInView } from "react-intersection-observer";
 import { cn } from "@/lib/utils";
 import { playOnView } from "@/hooks/usePlayOnView";
+
+/** Cover hosts allowed in next.config images (R2), so next/image can resize them. */
+function isOptimizableCover(url: string): boolean {
+  try {
+    return new URL(url).hostname.endsWith(".r2.dev");
+  } catch {
+    return false;
+  }
+}
 
 /** Serializable post summary passed from the server page. */
 export type HomeBlogPost = {
@@ -84,14 +94,25 @@ const Blog = ({ posts }: { posts: HomeBlogPost[] }) => {
               )}
             >
               <div className="relative shrink-0 w-[120px] h-[65px] rounded-[10px] overflow-hidden bg-[#EEF3FF] screen1280:!w-full screen1280:!h-[150px] screen1280:!rounded-none screen1280:!border-b screen1280:!border-[#E8EEFB]">
-                {post.cover ? (
-                  // Absolutely filled with a forced height: globals.css sets height:auto on
-                  // plain <img> (unlayered, so it beats h-full), which collapsed unloaded
-                  // covers to 0px and let the browser skip them. Only 4 small covers, so eager.
-                  // eslint-disable-next-line @next/next/no-img-element -- CMS images come from arbitrary hosts, same as /blog
+                {post.cover && isOptimizableCover(post.cover.url) ? (
+                  // R2 covers (allowed in next.config images): resized to the card
+                  // (120px mobile, ~300px desktop) instead of the ~100 KB originals,
+                  // and lazy, since the blog section is far below the fold.
+                  <Image
+                    src={post.cover.url}
+                    alt=""
+                    fill
+                    sizes="(max-width: 1279px) 120px, 300px"
+                    className="!h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04] group-data-[play]:scale-[1.04]"
+                  />
+                ) : post.cover ? (
+                  // Other hosts: plain lazy <img> (forced height: globals.css sets
+                  // height:auto on <img>, which collapsed unloaded covers to 0px).
+                  // eslint-disable-next-line @next/next/no-img-element -- arbitrary CMS hosts
                   <img
                     src={post.cover.url}
                     alt=""
+                    loading="lazy"
                     decoding="async"
                     className="absolute inset-0 block w-full !h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04] group-data-[play]:scale-[1.04]"
                   />

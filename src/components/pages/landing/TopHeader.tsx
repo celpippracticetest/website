@@ -49,6 +49,7 @@ const Logo = () => (
       alt="CELPIP Practice Test"
       width={84}
       height={40}
+      sizes="84px"
       className="w-[84px] h-auto"
       style={{ height: "auto" }}
       priority
