@@ -86,11 +86,11 @@ export const POST = async function (req: Request) {
       );
     }
 
-    // Speech-to-text (OpenRouter / Deepgram, see lib/speechToText). The audio itself is sent,
-    // so allow longer than the old 30s URL-based call.
+    // Speech-to-text (OpenRouter / Deepgram, see lib/speechToText). 30s keeps room for the
+    // AI scoring call inside this route's 60s maxDuration.
     const transcription = await withTimeout(
       transcribeSpeech({ buffer, fileUrl: location }),
-      60000
+      30000
     );
 
     const examPartRepo = new ExamPartsRepository(documentsClient);

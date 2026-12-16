@@ -23,7 +23,8 @@ export type SpeechTranscription = {
 
 const OPENROUTER_STT_URL = "https://openrouter.ai/api/v1/audio/transcriptions";
 const DEFAULT_OPENROUTER_STT_MODEL = "deepgram/nova-3";
-const OPENROUTER_TIMEOUT_MS = 55_000;
+// Speaking routes have maxDuration = 60s for transcription + AI scoring; keep STT well inside it.
+const OPENROUTER_TIMEOUT_MS = 20_000;
 
 export class SpeechToTextError extends Error {
   constructor(

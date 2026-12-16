@@ -218,7 +218,8 @@ export const POST = async function (req: Request) {
     step = "transcribe";
     const transcription = await withRetry(
       () => transcribeSpeech({ buffer, fileUrl: location }),
-      { retries: 3, shouldRetry: isRetryableSpeechToTextError },
+      // One retry only: the route has 60s in total for transcription + scoring.
+      { retries: 1, shouldRetry: isRetryableSpeechToTextError },
     );
 
     const practiceRepo = new PracticeRepository(documentsClient);
