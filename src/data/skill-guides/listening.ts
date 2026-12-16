@@ -3,7 +3,7 @@ import type { SkillGuide } from "./types";
 /** Copy from the content team's "CELPIP Listening Practice Test 2026" doc (Nov 2026). */
 export const listeningGuide: SkillGuide = {
   skill: "listening",
-  title: "CELPIP Listening Practice Test 2026 – Free Online Practice",
+  title: "CELPIP Listening Practice Test 2027 – Free Online Practice",
   intro:
     "Practice all six parts of the CELPIP Listening Test through timed listening activities that include problem solving, everyday conversation, information, news reports, discussion, and viewpoints. Practice includes 30 questions for each part, which means 180 practice questions altogether across all six sections. Get your scores immediately and check your answer keys to find out about your errors. Make use of these free CELPIP Listening practice tests to become familiar with the test format, learn how to take notes, and be prepared for test day.",
   badge: "180 practice questions · All 6 parts",

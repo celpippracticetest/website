@@ -3,7 +3,7 @@ import type { SkillGuide } from "./types";
 /** Copy from the content team's "CELPIP Writing Practice Test 2026" doc (Nov 2026). */
 export const writingGuide: SkillGuide = {
   skill: "writing",
-  title: "CELPIP Writing Practice Test 2026 – Free Online Practice",
+  title: "CELPIP Writing Practice Test 2027 – Free Online Practice",
   intro:
     "Prepare for the CELPIP Writing test with 120 online practice exercises covering both writing tasks: Writing an Email and Responding to Survey Questions, with 60 exercises for each task. Practise with exam-style prompts, learn to organise your ideas and support your opinions, and develop clear, coherent responses within the time limit. Submit your writing to receive AI-powered feedback and an estimated CELPIP level out of 12, helping you identify areas for improvement. Start with free practice and explore more writing exercises and full mock exams as you prepare for test day.",
   badge: "120 practice exercises · Both tasks",

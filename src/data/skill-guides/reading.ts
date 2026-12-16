@@ -3,7 +3,7 @@ import type { SkillGuide } from "./types";
 /** Copy from the content team's "CELPIP Reading Practice Test 2026" doc (Nov 2026). */
 export const readingGuide: SkillGuide = {
   skill: "reading",
-  title: "CELPIP Reading Practice Test 2026 – Free Online Practice",
+  title: "CELPIP Reading Practice Test 2027 – Free Online Practice",
   intro:
     "Get ready for the CELPIP Reading test by doing 200 online practice exercises, which include 50 activities for each of the four reading tasks. These exercises mirror exam-style questions that focus on everyday written English, such as emails, diagrams, informational texts, and opinion pieces. Enhance your skills in identifying essential details, grasping various perspectives, and boosting both your reading speed and accuracy. After answering questions, review your responses to identify common patterns and gain the confidence needed to finish each section within the allotted time. Begin with complimentary CELPIP Reading practice tests as you work towards achieving your desired score.",
   badge: "200 practice exercises · All 4 parts",

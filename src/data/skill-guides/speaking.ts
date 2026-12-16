@@ -3,7 +3,7 @@ import type { SkillGuide } from "./types";
 /** Copy from the content team's "Speaking Practice" doc (Nov 2026). */
 export const speakingGuide: SkillGuide = {
   skill: "speaking",
-  title: "CELPIP Speaking Practice Test 2026 – Free Online Practice",
+  title: "CELPIP Speaking Practice Test 2027 – Free Online Practice",
   intro:
     "Prepare for your CELPIP Speaking test with 480 online CELPIP speaking practice questions covering all 8 speaking tasks (60 questions per task). Practice with questions as they are presented on the test, ranging from providing advice and sharing personal experiences, to comparing options, and expressing personal opinions, all in timed conditions. Receive feedback on your fluency and the organisation of your responses, plus an estimated CELPIP level out of 12 on supported practice responses. Determine your strengths and areas to improve upon before test day. Start your free CELPIP Speaking practice today.",
   badge: "480 practice questions · All 8 tasks",
