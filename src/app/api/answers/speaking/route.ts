@@ -2,7 +2,7 @@ import { createAnswerUnlessGuest, guestScoringBlockedResponse } from "@/lib/gues
 import { captureException } from "@/lib/sentry-logger";
 import { NextRequest, NextResponse } from "next/server";
 import documentsClient from "@/lib/appDocumentsClient";
-import { createClient } from "@deepgram/sdk";
+import { isRetryableSpeechToTextError, transcribeSpeech } from "@/lib/speechToText";
 import { uploadAudioBuffer } from "@/lib/s3-client";
 import { PracticeRepository } from "@/repositories/practice.repo";
 import { WritingAndSpeakingAnswerRepository } from "@/repositories/writingAndSpeakingAnswers.repo";
@@ -49,23 +49,6 @@ async function withRetry<T>(
     }
   }
   throw lastErr ?? new Error("Operation failed");
-}
-
-interface DeepgramAlternative {
-  transcript: string;
-}
-interface DeepgramChannel {
-  alternatives: DeepgramAlternative[];
-}
-interface DeepgramResults {
-  channels: DeepgramChannel[];
-}
-interface DeepgramMetadata {
-  duration: number;
-}
-interface DeepgramResponse {
-  results: DeepgramResults;
-  metadata: DeepgramMetadata;
 }
 
 // =============== Anthropic tool-use response types (subset used) ===============
@@ -156,18 +139,6 @@ function toStoredEvaluation(e: EvaluationInput | null): StoredEvaluation {
   };
 }
 
-// =============== Deepgram ===============
-async function transcribeUrl(fileUrl: string): Promise<DeepgramResponse> {
-  const deepgramApiKey = process.env.DEEPGRAM_API_KEY ?? "";
-  const deepgram = createClient(deepgramApiKey);
-  const { result, error } = await deepgram.listen.prerecorded.transcribeUrl(
-    { url: fileUrl },
-    { smart_format: true, model: "nova-3", language: "en-US" }
-  );
-  if (error) throw error;
-  return result as DeepgramResponse;
-}
-
 // =============== Anthropic helpers ===============
 function extractEvaluation(
   blocks: AnthropicContentBlock[]
@@ -243,12 +214,12 @@ export const POST = async function (req: Request) {
       );
     }
 
-    // Retry: Deepgram
+    // Retry: speech-to-text (OpenRouter / Deepgram, see lib/speechToText)
     step = "transcribe";
-    const transcribeResult = await withRetry(() => transcribeUrl(location), {
-      retries: 3,
-      shouldRetry: (e) => /ECONNRESET|ETIMEDOUT/i.test(e.message),
-    });
+    const transcription = await withRetry(
+      () => transcribeSpeech({ buffer, fileUrl: location }),
+      { retries: 3, shouldRetry: isRetryableSpeechToTextError },
+    );
 
     const practiceRepo = new PracticeRepository(documentsClient);
     const practiceIdRaw = formData.get("practiceId");
@@ -293,8 +264,7 @@ export const POST = async function (req: Request) {
       );
     }
 
-    const alt = transcribeResult.results.channels[0]?.alternatives[0];
-    const userAnswer = alt ? alt.transcript : "";
+    const userAnswer = transcription.transcript;
 
     let command = commandTemplate;
 
@@ -316,7 +286,7 @@ export const POST = async function (req: Request) {
     }
 
     // Inject duration
-    const durationStr = String(transcribeResult.metadata.duration);
+    const durationStr = String(transcription.durationSeconds ?? 60);
     if (command.includes("{{SPEAKING_DURATION}}")) {
       command = command.replaceAll("{{SPEAKING_DURATION}}", durationStr);
     }
@@ -642,7 +612,7 @@ Scale: 12=Perfect | 10-11=Excellent | 8-9=Good | 6-7=Adequate | 4-5=Weak | 1-3=P
     });
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
-    // Provider error codes (e.g. Deepgram ASR_PAYMENT_REQUIRED) are safe to expose.
+    // Speech-to-text error codes (e.g. ASR_PAYMENT_REQUIRED) are safe to expose.
     const code = /\b[A-Z][A-Z0-9]*_[A-Z0-9_]{3,}\b/.exec(err.message)?.[0] ?? null;
     console.error(`[speaking] failed at ${step}${code ? ` (${code})` : ""}:`, err);
     captureException(err, {

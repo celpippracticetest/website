@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { captureException } from "@/lib/sentry-logger";
 import documentsClient from "@/lib/appDocumentsClient";
-import { createClient } from "@deepgram/sdk";
+import { transcribeSpeech } from "@/lib/speechToText";
 import { uploadAudioBuffer } from "@/lib/s3-client";
 import { WritingAndSpeakingAnswerRepository } from "@/repositories/writingAndSpeakingAnswers.repo";
 import { ExamPartsRepository } from "@/repositories/examParts.repo";
@@ -41,21 +41,6 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
       });
   });
 }
-
-const transcribeUrl = async (fileUrl: string) => {
-  const deepgramApiKey = process.env.DEEPGRAM_API_KEY;
-  const url = fileUrl;
-  const deepgram = createClient(deepgramApiKey);
-
-  const { result, error } = await deepgram.listen.prerecorded.transcribeUrl(
-    { url },
-    { smart_format: true, model: "nova-3", language: "en-US" }
-  );
-
-  if (error) throw error;
-  if (!error) console.dir(result, { depth: null });
-  return result;
-};
 
 // ========= Off-topic helpers =========
 const stripHtml = (s: string) =>
@@ -101,9 +86,11 @@ export const POST = async function (req: Request) {
       );
     }
 
-    const transcribeResult: any = await withTimeout(
-      transcribeUrl(location),
-      30000
+    // Speech-to-text (OpenRouter / Deepgram, see lib/speechToText). The audio itself is sent,
+    // so allow longer than the old 30s URL-based call.
+    const transcription = await withTimeout(
+      transcribeSpeech({ buffer, fileUrl: location }),
+      60000
     );
 
     const examPartRepo = new ExamPartsRepository(documentsClient);
@@ -135,8 +122,7 @@ export const POST = async function (req: Request) {
     const commandTemplate = USER_PROMPTS[parseInt(partId)];
 
     let command = commandTemplate;
-    const userAnswer =
-      transcribeResult.results.channels[0].alternatives[0].transcript;
+    const userAnswer = transcription.transcript;
 
     if (command.includes("{{USER_RESPONSE}}")) {
       command = command.replace("{{USER_RESPONSE}}", userAnswer);
@@ -166,7 +152,7 @@ export const POST = async function (req: Request) {
     if (command.includes("{{SPEAKING_DURATION}}")) {
       command = command.replace(
         "{{SPEAKING_DURATION}}",
-        transcribeResult.metadata.duration ?? "60"
+        String(transcription.durationSeconds ?? 60)
       );
     }
 
@@ -508,7 +494,7 @@ Scale: 12=Perfect | 10-11=Excellent | 8-9=Good | 6-7=Adequate | 4-5=Weak | 1-3=P
     });
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
-    // Provider error codes (e.g. Deepgram ASR_PAYMENT_REQUIRED) are safe to expose.
+    // Speech-to-text error codes (e.g. ASR_PAYMENT_REQUIRED) are safe to expose.
     const code = /\b[A-Z][A-Z0-9]*_[A-Z0-9_]{3,}\b/.exec(err.message)?.[0] ?? null;
     console.error(`[exam-speaking] failed${code ? ` (${code})` : ""}:`, err);
     captureException(err, { component: "exam_speaking_scoring", action: "failed", metadata: { code } });
