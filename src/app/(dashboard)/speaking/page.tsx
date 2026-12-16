@@ -27,8 +27,8 @@ export async function generateMetadata({
   return skillHubPageMetadata(
     "speaking",
     undefined,
-    "CELPIP Speaking Practice Test 2026 | Free Online Mock Tests",
-    "Simulate the real CELPIP Speaking test with timed tasks, AI grading, and expert tips. Track progress, boost fluency, and hit your target score | CELPIPPRACTICETEST.com",
+    "CELPIP Speaking Practice Test 2027 | AI Scoring & Feedback",
+    "Take a CELPIP speaking practice test with 480 questions across all 8 tasks. Record timed responses and get AI scoring and fluency feedback. Start free.",
     {
       selectedPracticeId,
       keywords: [

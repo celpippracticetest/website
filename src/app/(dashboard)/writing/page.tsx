@@ -37,8 +37,8 @@ export async function generateMetadata({
   return skillHubPageMetadata(
     "writing",
     undefined,
-    "CELPIP Writing Practice Test 2026 | Free Online Mock Tests",
-    "Get higher CELPIP Writing marks with practice prompts, instant AI feedback, and model answers. Hone grammar, coherence, task response fast | CELPIPPRACTICETEST.com",
+    "CELPIP Writing Practice Test 2027 | 120 Prompts & AI Scoring",
+    "Start your CELPIP writing practice test for free. Explore 120 email and survey exercises, practise with exam timers and get an estimated score out of 12.",
     {
       selectedPracticeId,
       keywords: [

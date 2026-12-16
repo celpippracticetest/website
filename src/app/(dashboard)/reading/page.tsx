@@ -28,8 +28,8 @@ export async function generateMetadata({
   return skillHubPageMetadata(
     "reading",
     undefined,
-    "CELPIP Reading Practice Test 2026 | Free Online Mock Tests",
-    "Boost CELPIP Reading scores with realistic passages, quick explanations, and speed drills. Strengthen scanning, inference, and time management | CELPIPPRACTICETEST.com",
+    "CELPIP Reading Practice Test 2027 | 200 Exercises, 4 Parts",
+    "Start a CELPIP reading practice test for free. Explore 200 exam-style exercises across 4 parts, with real timers and instant answer checks.",
     {
       selectedPracticeId,
       keywords: [

@@ -10,8 +10,22 @@ export async function generateMetadata(): Promise<Metadata> {
   const appBaseUrl = process.env.APP_BASE_URL || "";
   const isPreview = appBaseUrl.includes("vercel.app");
   return {
-    title:
-      "CELPIP Mock Exam Overview: Practice Like the Real Test | CELPIP Practice Test",
+    title: "CELPIP Mock Exam Online 2027 | 60 Full-Length Timed Tests",
+    description:
+      "Take your first CELPIP mock exam for free. Choose from 60 full-length tests with all 4 sections, real exam timing and AI scoring for Writing and Speaking.",
+    openGraph: {
+      url: "https://celpippracticetest.com/exam-overview",
+      title: "CELPIP Mock Exam Online 2027 | 60 Full-Length Timed Tests",
+      description:
+        "Take your first CELPIP mock exam for free. Choose from 60 full-length tests with all 4 sections, real exam timing and AI scoring for Writing and Speaking.",
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "CELPIP Mock Exam Online 2027 | 60 Full-Length Timed Tests",
+      description:
+        "Take your first CELPIP mock exam for free. Choose from 60 full-length tests with all 4 sections, real exam timing and AI scoring for Writing and Speaking.",
+    },
     alternates: {
       canonical: "https://celpippracticetest.com/exam-overview",
     },

@@ -16,9 +16,9 @@ const HomePageClient = dynamic(
 // Same cadence as /blog so new articles reach the homepage within the hour.
 export const revalidate = 3600;
 
-const HOME_TITLE = "CELPIP Practice Test Online | Instant Scoring, Expert Tips";
+const HOME_TITLE = "CELPIP Practice Test 2027 | Free Practice & AI Scoring";
 const HOME_DESCRIPTION =
-  "Free CELPIP practice tests and mock exams with instant AI scoring for Writing and Speaking. Practise all 4 skills and track your CLB level.";
+  "Start your CELPIP practice test for free. Explore 60 mock exams, 3,000+ sample tests and instant AI scoring for Writing and Speaking. No card needed.";
 const HOME_OG_IMAGE = {
   url: "/og-home.png",
   width: 1200,

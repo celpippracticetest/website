@@ -9,9 +9,9 @@ export const PAGE_SEO_REGISTRY: Record<string, PageSeoItem> = {
   // ── Marketing & public ──────────────────────────────────────────────
   "/": {
     path: "/",
-    title: "CELPIP Practice Test Online | Instant Scoring, Expert Tips",
+    title: "CELPIP Practice Test 2027 | Free Practice & AI Scoring",
     description:
-      "CELPIP practice tests with AI scoring: Listening, Reading, Writing, and Speaking. Timed tasks, instant feedback, and CLB-focused prep for test day.",
+      "Start your CELPIP practice test for free. Explore 60 mock exams, 3,000+ sample tests and instant AI scoring for Writing and Speaking. No card needed.",
     keywords: [
       "celpip practice test",
       "celpip online practice",
@@ -144,30 +144,30 @@ export const PAGE_SEO_REGISTRY: Record<string, PageSeoItem> = {
   },
   "/reading": {
     path: "/reading",
-    title: "CELPIP Reading Practice Test 2026 | Free Online Mock Tests",
+    title: "CELPIP Reading Practice Test 2027 | 200 Exercises, 4 Parts",
     description:
-      "CELPIP Reading practice with timed passages, multiple-choice and dropdown tasks, and score-focused strategies for every part.",
+      "Start a CELPIP reading practice test for free. Explore 200 exam-style exercises across 4 parts, with real timers and instant answer checks.",
     keywords: ["celpip reading practice", "celpip reading test online"],
   },
   "/writing": {
     path: "/writing",
-    title: "CELPIP Writing Practice Test 2026 | Free Online Mock Tests",
+    title: "CELPIP Writing Practice Test 2027 | 120 Prompts & AI Scoring",
     description:
-      "CELPIP Writing practice for Task 1 (email) and Task 2 (survey response). Timed prompts with AI feedback on structure and language.",
+      "Start your CELPIP writing practice test for free. Explore 120 email and survey exercises, practise with exam timers and get an estimated score out of 12.",
     keywords: ["celpip writing practice", "celpip writing test online"],
   },
   "/listening": {
     path: "/listening",
-    title: "CELPIP Listening Practice Test 2026 | Free Online Mock Tests",
+    title: "CELPIP Listening Practice Test 2027 | 180 Questions, 6 Parts",
     description:
-      "Practice CELPIP Listening with realistic audio tasks, timed parts, and instant feedback. Drill each listening task type before test day.",
+      "Start your CELPIP listening practice test for free. Explore 180 questions across all 6 parts, with timed audio, instant scores and answer keys.",
     keywords: ["celpip listening practice", "celpip listening test online"],
   },
   "/speaking": {
     path: "/speaking",
-    title: "CELPIP Speaking Practice Test 2026 | Free Online Mock Tests",
+    title: "CELPIP Speaking Practice Test 2027 | AI Scoring & Feedback",
     description:
-      "CELPIP Speaking practice with recording, timed prompts for all eight tasks, and AI feedback on fluency, vocabulary, and coherence.",
+      "Take a CELPIP speaking practice test with 480 questions across all 8 tasks. Record timed responses and get AI scoring and fluency feedback. Start free.",
     keywords: ["celpip speaking practice", "celpip speaking test online"],
   },
   "/practice/listening": {
