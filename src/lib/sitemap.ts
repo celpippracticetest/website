@@ -8,6 +8,7 @@ export const STATIC_SITEMAP_PATHS = [
   "/reading",
   "/writing",
   "/speaking",
+  "/exam-overview",
   "/pricing",
   "/blog",
 ] as const;

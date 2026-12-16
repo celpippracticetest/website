@@ -106,6 +106,14 @@ const ExamOverview = ({
         <></>
       )}
       <div className="w-full  flex flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h1 className="text-[24px] font-extrabold leading-[1.2] tracking-[-0.02em] text-[#212E42] screen744:!text-[28px]">
+            CELPIP Mock Exam Online
+          </h1>
+          <p className="text-[14px] leading-[1.6] text-[#5B6B82] screen744:!text-[15px]">
+            Full-length tests with all 4 sections, real exam timing and AI scoring for Writing and Speaking.
+          </p>
+        </header>
         <div className="flex flex-wrap w-full gap-[16px] pb-[10px]">
           {exams.map((exam: TExamSchemaDto, i: number) => {
             const freeExam = isFreeGuestMockExam(exam);
