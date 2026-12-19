@@ -38,6 +38,21 @@ type OnboardingNewRecord = {
  * reject unauthenticated requests. /cms is admin-only (proxy.ts), so this only ever forwards
  * an admin session to this app's own API.
  */
+/**
+ * Origin of the request being served, so these server-side calls hit this same deployment and
+ * host. APP_BASE_URL could redirect (apex/www, http/https), which drops the forwarded cookie,
+ * or point at another deployment.
+ */
+async function selfBaseUrl(): Promise<string> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!host) return process.env.APP_BASE_URL || "http://localhost:3000";
+  const proto =
+    h.get("x-forwarded-proto") ??
+    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
 async function adminApiHeaders(): Promise<Record<string, string>> {
   const cookie = (await headers()).get("cookie");
   return {
@@ -47,7 +62,7 @@ async function adminApiHeaders(): Promise<Record<string, string>> {
 }
 
 async function fetchOnboardingData(page: number = 1, limit: number = 100) {
-  const baseUrl = process.env.APP_BASE_URL || "http://localhost:3000";
+  const baseUrl = await selfBaseUrl();
   // const baseUrl = "http://localhost:3000";
 
   const res = await fetch(
@@ -68,7 +83,7 @@ async function fetchOnboardingData(page: number = 1, limit: number = 100) {
 }
 
 async function fetchOnboardingStats() {
-  const baseUrl = process.env.APP_BASE_URL || "http://localhost:3000";
+  const baseUrl = await selfBaseUrl();
 
   const res = await fetch(`${baseUrl}/api/onboarding/export`, {
     cache: "no-cache",
@@ -81,7 +96,7 @@ async function fetchOnboardingStats() {
 }
 
 async function fetchOnboardingNewData(page: number = 1, limit: number = 100) {
-  const baseUrl = process.env.APP_BASE_URL || "http://localhost:3000";
+  const baseUrl = await selfBaseUrl();
 
   const res = await fetch(
     `${baseUrl}/api/onboarding-new?page=${page}&limit=${limit}`,
@@ -101,7 +116,7 @@ async function fetchOnboardingNewData(page: number = 1, limit: number = 100) {
 }
 
 async function fetchOnboardingNewStats() {
-  const baseUrl = process.env.APP_BASE_URL || "http://localhost:3000";
+  const baseUrl = await selfBaseUrl();
 
   const res = await fetch(`${baseUrl}/api/onboarding-new/export`, {
     cache: "no-cache",

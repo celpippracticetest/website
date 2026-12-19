@@ -5,7 +5,8 @@ import documentsClient from "@/lib/appDocumentsClient";
 export async function GET(req: Request) {
   // Vercel Cron sends "Authorization: Bearer $CRON_SECRET" when CRON_SECRET is set.
   // Enforced whenever the secret is configured; set it in Vercel to lock this down.
-  const cronSecret = process.env.CRON_SECRET?.trim();
+  // Not trimmed: Vercel sends the raw value, so trimming would reject it if it has whitespace.
+  const cronSecret = process.env.CRON_SECRET;
   if (cronSecret && req.headers.get("authorization") !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }

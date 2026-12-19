@@ -16,11 +16,11 @@ export async function GET(
         return NextResponse.json({ message: "Task not found" }, { status: 404 });
     }
 
-    // Grading prompts are CMS-only.
-    if (!(await ensureCmsAdmin()).ok) {
-        const { antropicCommand: _prompt, ...publicTask } = task;
-        return NextResponse.json(publicTask, { status: 200 });
-    }
+    // CMS-only (the task editor is the only caller). Fail with 401/403 rather than returning
+    // the task without its grading prompts: the editor would show empty prompts and a save
+    // would overwrite the real ones.
+    const gate = await ensureCmsAdmin();
+    if (!gate.ok) return gate.response;
 
     return NextResponse.json(task, { status: 200 });
 }
